@@ -37,10 +37,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     private bool _isConnectingN9;
     private bool _isAutoDiscoveringN9;
     private bool _n9Identified;
-    private bool _n9SetupPending;
     private bool _n9SetupStaged;
-    private bool _n9PasswordPrompted;
-    private bool _n9UsbPreparationAttempted;
     private bool _isN9MaintenanceOpen;
     private bool _autoOpenedN9;
     private DateTime _lastN9AutoAttemptUtc = DateTime.MinValue;
@@ -317,6 +314,11 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         SelectSection(familySections[0]);
     }
 
+    /// <summary>
+    /// Periodic detection. It only reads: it may reconnect with a key that the user already
+    /// authorised, but it never pairs, copies a file, or runs a script on the phone.
+    /// Plugging the cable is never an agreement to change the phone.
+    /// </summary>
     public async Task AutoDiscoverN9Async()
     {
         if (_isN9MaintenanceOpen || _isAutoDiscoveringN9 || IsScanning || IsConnectingN9 ||
@@ -330,9 +332,6 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             if (!IsHome && !IsN9Family)
                 return;
             var n9 = phones.FirstOrDefault(phone => phone.Platform == PhonePlatform.MeeGoHarmattan);
-            var stageStatus = N9UsbSetupStageStatus.Unavailable;
-            if ((_n9SetupPending || (n9 is not null && !_n9Connection.HasPairing)) && !_n9SetupStaged)
-                stageStatus = TryStageN9Setup();
             if (n9 is null)
             {
                 if (_n9Connection.HasPairing && _n9Connection is IN9NetworkService { IsUsbTransport: false })
@@ -356,19 +355,14 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
                     return;
                 }
                 _n9Identified = false;
-                _n9PasswordPrompted = false;
-                _n9UsbPreparationAttempted = false;
                 _lastN9AutoAttemptUtc = DateTime.MinValue;
                 if (_n9SetupStaged)
                     return;
                 if (IsN9Family && _connectedPhone?.Platform == PhonePlatform.MeeGoHarmattan)
                 {
                     _connectedPhone = null;
-                    if (!_n9SetupPending)
-                    {
-                        ConnectionTitle = "Nokia N9 déconnecté";
-                        ConnectionDetail = "Rebranchez le câble USB pour rétablir la liaison.";
-                    }
+                    ConnectionTitle = "Nokia N9 déconnecté";
+                    ConnectionDetail = "Rebranchez le câble USB pour rétablir la liaison.";
                     RefreshFeatures();
                 }
                 else if (IsHome && _connectedPhone?.Platform == PhonePlatform.MeeGoHarmattan)
@@ -387,25 +381,28 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             if (_n9Identified && _n9Connection is not IN9NetworkService { IsUsbTransport: false })
                 return;
 
-            if (stageStatus is N9UsbSetupStageStatus.Conflict or N9UsbSetupStageStatus.Error)
-                return;
-
-            if (_n9SetupStaged &&
-                _n9PairingInteraction.TryStageUsbSetupScript().Status == N9UsbSetupStageStatus.Ready)
-                return;
-
             if (_connectedPhone?.Platform != PhonePlatform.MeeGoHarmattan)
             {
                 _connectedPhone = n9;
-                ConnectionTitle = "Nokia N9 détecté";
-                ConnectionDetail = "Liaison USB détectée. Connexion au téléphone…";
                 RefreshFeatures();
+            }
+
+            if (!_n9Connection.HasPairing)
+            {
+                // Without a key, any connection would change the phone: wait for the user.
+                if (_n9SetupStaged)
+                    ShowN9SetupInstructions();
+                else
+                    ShowN9PairingInvitation();
+                return;
             }
 
             if (DateTime.UtcNow - _lastN9AutoAttemptUtc < TimeSpan.FromSeconds(30))
                 return;
 
             _lastN9AutoAttemptUtc = DateTime.UtcNow;
+            ConnectionTitle = "Nokia N9 détecté";
+            ConnectionDetail = "Liaison USB détectée. Lecture du téléphone avec la clé de ce PC…";
             await ConnectN9Async(true);
         }
         catch (Exception)
@@ -580,44 +577,38 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             if (!usbPhones.Any(phone => phone.Platform == PhonePlatform.MeeGoHarmattan))
                 throw new N9ConnectionException("Branchez le Nokia N9 en USB et choisissez le mode SDK.");
 
-            N9ConnectionStatus status;
+            N9ConnectionStatus? status = null;
             if (_n9Connection.HasPairing)
             {
                 ConnectionTitle = "Connexion au Nokia N9…";
                 ConnectionDetail = "Vérification de la liaison développeur et de l’empreinte enregistrée.";
-                status = await _n9Connection.ConnectAtAddressAsync("192.168.2.15");
-            }
-            else
-            {
                 try
                 {
-                    ConnectionTitle = "Appairage USB automatique…";
-                    ConnectionDetail = "Vérification de l’identité du N9 et création d’une clé propre à ce PC.";
-                    status = await _n9Connection.PairWithoutPasswordAsync();
+                    // Read-only: an unknown or refused key never triggers a new pairing here.
+                    status = await _n9Connection.ConnectAtAddressAsync(N9SshConnectionService.DefaultUsbHost);
+                }
+                catch (N9AuthenticationRequiredException exception) when (automatic)
+                {
+                    ConnectionTitle = "Nouvel appairage nécessaire";
+                    ConnectionDetail = exception.Message;
+                    return;
                 }
                 catch (N9AuthenticationRequiredException)
                 {
-                    if (automatic && _n9PasswordPrompted)
-                    {
-                        ShowN9PasswordRequired();
-                        return;
-                    }
-
-                    _n9PasswordPrompted = true;
-                    var password = _n9PairingInteraction.RequestTemporaryPassword();
-                    if (password is null)
-                    {
-                        ShowN9PasswordRequired();
-                        return;
-                    }
-
-                    _n9SetupPending = false;
-                    _n9SetupStaged = false;
-                    ConnectionTitle = "Appairage du Nokia N9…";
-                    ConnectionDetail = "Création d’une clé pour reconnecter ce PC même lorsque le mot de passe SDK change.";
-                    // Le branchement USB reconnu autorise le premier appairage.
-                    status = await _n9Connection.PairAsync(password, _ => true);
+                    // Manual click: a new pairing is offered below, after confirmation.
                 }
+            }
+
+            if (status is null)
+            {
+                if (automatic)
+                {
+                    ShowN9PairingInvitation();
+                    return;
+                }
+                status = await PairN9WithConsentAsync();
+                if (status is null)
+                    return;
             }
 
             if (!status.IsReachable || !status.IsHarmattan)
@@ -625,14 +616,6 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
                 ConnectionTitle = status.IsPaired ? "Nokia N9 appairé" : "Connexion impossible";
                 ConnectionDetail = status.Detail;
                 return;
-            }
-
-            var usbPreparationDetail = string.Empty;
-            if (!automatic || !_n9UsbPreparationAttempted)
-            {
-                _n9UsbPreparationAttempted = true;
-                ConnectionDetail = "Préparation automatique de l’accès USB pour les prochains PC…";
-                usbPreparationDetail = await PrepareConnectedN9UsbAsync();
             }
 
             var details = await _n9Connection.ReadDeviceDetailsAsync();
@@ -650,10 +633,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
                 PhoneCapability.ReadIdentity | PhoneCapability.ReadFirmware);
             ConnectionTitle = _connectedPhone.DisplayName;
             ConnectionDetail = DescribeN9(_connectedPhone, details);
-            if (usbPreparationDetail.Length > 0)
-                ConnectionDetail += " " + usbPreparationDetail;
             _n9Identified = true;
-            _n9SetupPending = false;
             _n9SetupStaged = false;
         }
         catch (N9ConnectionException exception)
@@ -686,6 +666,41 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    /// Installs this PC's key on the phone. Only reached from a user click, and only after the
+    /// user confirmed the summary of what changes and approved the phone's fingerprint.
+    /// </summary>
+    private async Task<N9ConnectionStatus?> PairN9WithConsentAsync()
+    {
+        if (!_n9PairingInteraction.ConfirmPairing())
+        {
+            ConnectionTitle = "Appairage annulé";
+            ConnectionDetail = "Aucune modification n’a été faite sur le N9.";
+            return null;
+        }
+
+        try
+        {
+            ConnectionTitle = "Appairage du Nokia N9…";
+            ConnectionDetail = "Vérification de l’identité du N9 et ajout de la clé de ce PC.";
+            return await _n9Connection.PairWithoutPasswordAsync(_n9PairingInteraction.ConfirmHostKey);
+        }
+        catch (N9AuthenticationRequiredException)
+        {
+            var password = _n9PairingInteraction.RequestTemporaryPassword();
+            if (password is null)
+            {
+                ShowN9PasswordRequired();
+                return null;
+            }
+
+            _n9SetupStaged = false;
+            ConnectionTitle = "Appairage du Nokia N9…";
+            ConnectionDetail = "Ajout de la clé de ce PC, utilisable même lorsque le mot de passe SDK change.";
+            return await _n9Connection.PairAsync(password, _n9PairingInteraction.ConfirmHostKey);
+        }
+    }
+
     private async Task ConnectN9WifiAsync(string? address = null, bool automatic = false)
     {
         address ??= _n9PairingInteraction.RequestWifiAddress(_n9Connection.SavedAddress is "192.168.2.15" ? null : _n9Connection.SavedAddress);
@@ -698,9 +713,11 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             try { status = await _n9Connection.ConnectAtAddressAsync(address, approveHostKey: _n9PairingInteraction.ConfirmHostKey); }
             catch (N9AuthenticationRequiredException) when (!automatic)
             {
+                if (!_n9PairingInteraction.ConfirmPairing())
+                    throw new N9ConnectionException("Appairage annulé. Aucune modification n’a été faite sur le N9.");
                 var password = _n9PairingInteraction.RequestTemporaryPassword();
                 if (password is null) throw new N9ConnectionException("Connexion annulée.");
-                status = await _n9Connection.ConnectAtAddressAsync(address, password, _n9PairingInteraction.ConfirmHostKey);
+                status = await _n9Connection.ConnectAtAddressAsync(address, password, _n9PairingInteraction.ConfirmHostKey, allowPairing: true);
             }
             if (!status.IsHarmattan || !status.IsReachable) throw new N9ConnectionException(status.Detail);
             var details = await _n9Connection.ReadDeviceDetailsAsync();
@@ -710,7 +727,8 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             _n9Identified = true;
             if (IsHome) OpenFamily(_n9Sections);
             ConnectionTitle = _connectedPhone.DisplayName + " — Wi-Fi";
-            ConnectionDetail = "Connecté à " + address + ". " + DescribeN9(_connectedPhone, details);
+            ConnectionDetail = "Connecté à " + address + " en consultation. Les opérations administrateur exigent le câble USB. " +
+                DescribeN9(_connectedPhone, details);
         }
         catch (Exception error)
         {
@@ -727,40 +745,22 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         }
     }
 
+    private void ShowN9PairingInvitation()
+    {
+        ConnectionTitle = "Nokia N9 détecté";
+        ConnectionDetail = "Rien n’a été modifié sur le téléphone. Cliquez sur « Connecter le N9 » pour autoriser ce PC : ResurectPhone vous montrera d’abord ce qui va changer.";
+    }
+
     private void ShowN9PasswordRequired()
     {
         ConnectionTitle = "Première connexion SSH à terminer";
         ConnectionDetail = "Cliquez sur Connecter le N9 et saisissez le mot de passe actuel de SDK Connectivity. Il servira une seule fois pour enregistrer ce PC. Préparer USB reste disponible si aucun mot de passe n’est affiché.";
     }
 
-    private N9UsbSetupStageStatus TryStageN9Setup()
-    {
-        var result = _n9PairingInteraction.TryStageUsbSetupScript();
-        switch (result.Status)
-        {
-            case N9UsbSetupStageStatus.Ready:
-                _n9SetupPending = true;
-                _n9SetupStaged = true;
-                _lastN9AutoAttemptUtc = DateTime.MinValue;
-                ShowN9SetupInstructions();
-                break;
-            case N9UsbSetupStageStatus.Conflict:
-                ConnectionTitle = "Fichier de préparation déjà présent";
-                ConnectionDetail = "Le N9 contient un fichier différent avec le même nom. Retirez-le ou utilisez Préparer USB pour enregistrer le nouveau fichier ailleurs.";
-                break;
-            case N9UsbSetupStageStatus.Error:
-                ConnectionTitle = "Copie sur le N9 impossible";
-                ConnectionDetail = "Le stockage USB du N9 est inaccessible. Réessayez ou utilisez Préparer USB.";
-                break;
-        }
-
-        return result.Status;
-    }
-
     private void ShowN9SetupInstructions()
     {
         ConnectionTitle = "Préparation copiée sur le N9";
-        ConnectionDetail = "Revenez au mode SDK. Dans Terminal, lancez devel-su puis sh /home/user/MyDocs/ResurectPhone/resurectphone-usb-setup.sh. La connexion reprendra seule.";
+        ConnectionDetail = "Revenez au mode SDK. Dans Terminal, lancez devel-su puis sh /home/user/MyDocs/ResurectPhone/resurectphone-usb-setup.sh. Cliquez ensuite sur « Connecter le N9 ».";
     }
 
     private async Task<string> PrepareConnectedN9UsbAsync()
@@ -776,35 +776,67 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             {
                 var password = _n9PairingInteraction.RequestAdministratorPassword();
                 if (password is null)
-                    return "Ce PC est appairé. La préparation pour les autres PC reste à terminer avec Préparer USB.";
+                    return "Préparation USB annulée : aucune modification administrateur n’a été faite.";
                 await _n9Connection.PrepareUsbAccessAsync(script, password);
             }
-            return "Accès USB sans saisie prêt pour les prochains PC.";
+            return "Accès USB sans mot de passe prêt. Il reste fermé au Wi-Fi et se désactive dans Réseaux et SDK.";
         }
         catch (N9ConnectionException exception)
         {
-            return "Ce PC est appairé. " + exception.Message;
+            return exception.Message;
         }
         catch (Exception)
         {
-            return "Ce PC est appairé. La préparation USB a été interrompue ; réessayez avec Préparer USB.";
+            return "La préparation USB a été interrompue ; réessayez avec Préparer USB.";
         }
     }
 
+    /// <summary>
+    /// Explicit "Préparer USB" action. Every path asks for confirmation first, then either runs
+    /// the root preparation over USB (paired phone) or copies the script for a manual run.
+    /// </summary>
     private async Task PrepareN9UsbAsync()
     {
+        if (!_n9PairingInteraction.ConfirmUsbPreparation(_n9Connection.HasPairing))
+        {
+            ConnectionTitle = "Préparation USB annulée";
+            ConnectionDetail = "Aucune modification n’a été faite sur le N9.";
+            return;
+        }
+
         if (_n9Connection.HasPairing)
         {
             await ConnectN9Async(false);
+            if (!_n9Identified || _n9Connection is IN9NetworkService { IsUsbTransport: false })
+                return;
+            IsConnectingN9 = true;
+            try
+            {
+                ConnectionDetail = "Préparation de l’accès USB sans mot de passe…";
+                ConnectionDetail = await PrepareConnectedN9UsbAsync();
+            }
+            finally
+            {
+                IsConnectingN9 = false;
+            }
             return;
         }
-        _n9SetupPending = true;
+
         var result = _n9PairingInteraction.TryStageUsbSetupScript();
-        if (result.Status == N9UsbSetupStageStatus.Ready)
+        switch (result.Status)
         {
-            _n9SetupStaged = true;
-            ShowN9SetupInstructions();
-            return;
+            case N9UsbSetupStageStatus.Ready:
+                _n9SetupStaged = true;
+                ShowN9SetupInstructions();
+                return;
+            case N9UsbSetupStageStatus.Conflict:
+                ConnectionTitle = "Fichier de préparation déjà présent";
+                ConnectionDetail = "Le N9 contient un fichier différent avec le même nom. Enregistrez le nouveau fichier ailleurs.";
+                break;
+            case N9UsbSetupStageStatus.Error:
+                ConnectionTitle = "Copie sur le N9 impossible";
+                ConnectionDetail = "Le stockage USB du N9 est inaccessible. Enregistrez le fichier ailleurs.";
+                break;
         }
 
         _n9PairingInteraction.ExportUsbSetupScript();
@@ -982,7 +1014,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         ConnectionDetail = familyTitle switch
         {
             "Android" => "Activez le débogage USB, branchez un téléphone Android puis lancez la recherche.",
-            "Nokia N9" => "Branchez un Nokia N9 en mode USB SDK : la connexion démarre automatiquement.",
+            "Nokia N9" => "Branchez un Nokia N9 en mode USB SDK. ResurectPhone le détecte sans rien modifier.",
             _ => "Branchez un Windows Phone en USB, puis lancez la recherche."
         };
     }

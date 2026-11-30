@@ -45,6 +45,7 @@ public sealed partial class N9SshConnectionService
         CancellationToken cancellationToken)
     {
         const string readiness = "test -f /var/lib/resurectphone/usb-enabled && " +
+            "! test -f /var/lib/resurectphone/wifi-sdk-enabled && " +
             "grep -q \"^# ResurectPhone USB access v4$\" /etc/ssh/sshd_config && " +
             "dpkg -s resurectphone-n9 | grep -q \"^Version: 0[.]1[.]2$\" && " +
             "/sbin/initctl status resurectphone-usb-access | grep -q start/running";
@@ -120,6 +121,12 @@ public sealed partial class N9SshConnectionService
         }
     }
 
+    internal static void EnsureAdministratorTransport(string host)
+    {
+        if (!string.Equals(host, DefaultUsbHost, StringComparison.Ordinal))
+            throw new N9UsbRequiredException();
+    }
+
     private static async Task SetDefaultUsbModeAsync(SshClient client, CancellationToken cancellationToken)
     {
         using var command = client.CreateCommand(
@@ -149,6 +156,8 @@ public sealed partial class N9SshConnectionService
     private static async Task<(int? Status, string Output)> ExecuteAdministratorAsync(
         SshClient client, string commandText, byte[] password, CancellationToken cancellationToken, TimeSpan? timeout = null)
     {
+        // Single choke point for devel-su: root never travels over Wi-Fi or any other network.
+        EnsureAdministratorTransport(client.ConnectionInfo.Host);
         using var command = client.CreateCommand(N9PackageCommands.WrapWithDevelSu(commandText));
         command.CommandTimeout = timeout ?? TimeSpan.FromMinutes(2);
         var execution = command.ExecuteAsync(cancellationToken);

@@ -22,15 +22,15 @@
                         <Button Content="Connexion manuelle" Click="Manual_Click" Margin="0,0,8,8"/>
                         <Button x:Name="DisconnectButton" Content="Déconnecter" Click="Disconnect_Click" Margin="0,0,8,8"/>
                     </WrapPanel>
-                    <TextBlock Text="La reconnexion forcée fonctionne sur le N9 même lorsque ResurectPhone est fermé. Elle respecte le mode avion et l’arrêt du Wi-Fi. Pour changer de réseau ou couper le Wi-Fi, reliez le N9 en USB." TextWrapping="Wrap" Foreground="{StaticResource MutedTextBrush}"/>
+                    <TextBlock Text="La reconnexion forcée fonctionne sur le N9 même lorsque ResurectPhone est fermé. Elle respecte le mode avion et l’arrêt du Wi-Fi. Pour changer de réseau, couper le Wi-Fi ou modifier un réglage administrateur, reliez le N9 en USB." TextWrapping="Wrap" Foreground="{StaticResource MutedTextBrush}"/>
                     <Button Content="Rechercher les réseaux à portée" Click="Scan_Click" HorizontalAlignment="Left" Margin="0,12,0,8"/>
                     <TextBlock x:Name="VisibleNetworks" TextWrapping="Wrap"/>
-                    <TextBlock Text="SDK sans mot de passe" FontSize="18" FontWeight="SemiBold" Margin="0,24,0,8"/>
+                    <TextBlock Text="Accès sans mot de passe (USB uniquement)" FontSize="18" FontWeight="SemiBold" Margin="0,24,0,8"/>
                     <TextBlock x:Name="SdkState" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                    <TextBlock Text="En mode USB et Wi-Fi, tout appareil pouvant joindre le N9 par le réseau peut ouvrir un accès développeur. Ce réglage concerne le SDK ; le mot de passe du réseau Wi-Fi et celui de l’administrateur restent distincts." TextWrapping="Wrap" Foreground="{StaticResource MutedTextBrush}" Margin="0,0,0,12"/>
+                    <TextBlock Text="L’accès sans mot de passe n’est jamais ouvert par le Wi-Fi. Par Wi-Fi, ResurectPhone consulte le téléphone avec la clé de ce PC ; les opérations administrateur exigent le câble USB. Ces deux boutons nécessitent donc une liaison USB." TextWrapping="Wrap" Foreground="{StaticResource MutedTextBrush}" Margin="0,0,0,12"/>
                     <WrapPanel>
-                        <Button Content="Sans mot de passe : USB" Click="SdkUsb_Click" Margin="0,0,8,8"/>
-                        <Button Content="Sans mot de passe : USB et Wi-Fi" Click="SdkWifi_Click" Margin="0,0,8,8"/>
+                        <Button x:Name="SdkUsbButton" Content="Activer (USB uniquement)" Click="SdkUsb_Click" Margin="0,0,8,8"/>
+                        <Button x:Name="SdkOffButton" Content="Désactiver l’accès sans mot de passe" Click="SdkOff_Click" Margin="0,0,8,8"/>
                     </WrapPanel>
                     <TextBlock Text="Réglages précédents" FontWeight="SemiBold" Margin="0,16,0,8"/>
                     <ComboBox x:Name="Backups" DisplayMemberPath="DisplayName" Margin="0,0,0,8"/>

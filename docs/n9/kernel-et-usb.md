@@ -137,17 +137,27 @@ signature de l’auteur ni une validation de démarrage sur le matériel.
 Le programme de flashage n’est pas exécuté, les modules ne sont pas installés
 et le noyau actif reste `2.6.32.54-dfl61-20121301`.
 
-## Accès USB automatique depuis tout PC
+## Accès USB sans mot de passe, sur accord de l’utilisateur
+
+Depuis le 30 novembre 2026, brancher le câble ne vaut plus accord : la
+détection automatique se limite à la lecture (règle 1 de
+[OBJECTIFS](../OBJECTIFS.md)).
 
 ### Parcours utilisateur
 
-1. Brancher le N9 en mode USB SDK. ResurectPhone essaie sa clé enregistrée,
-   puis l’accès sans authentification sur un téléphone encore inconnu.
-2. Sur un N9 d’origine qui refuse cet accès, saisir une seule fois le mot de
-   passe temporaire affiché par SDK Connectivity. Une clé propre au PC est
-   installée et protégée par le compte Windows ; le mot de passe SDK n’est
-   pas conservé. Le branchement d’un N9 reconnu en USB autorise cet appairage.
-3. ResurectPhone essaie automatiquement le mot de passe administrateur
+1. Brancher le N9 en mode USB SDK. ResurectPhone le détecte. Si ce PC a déjà
+   une clé, il lit le téléphone avec elle ; sinon il n’ouvre aucune session et
+   invite à cliquer sur **Connecter le N9**.
+2. Après ce clic, un récapitulatif indique ce qui change (ajout d’une clé dans
+   `authorized_keys2`) et comment revenir en arrière. Après accord, l’empreinte
+   du téléphone est présentée pour confirmation. Sur un N9 d’origine qui refuse
+   l’accès sans authentification, saisir une seule fois le mot de passe
+   temporaire affiché par SDK Connectivity. Une clé propre au PC est installée
+   et protégée par le compte Windows ; le mot de passe SDK n’est pas conservé.
+   Aucun script administrateur n’est lancé à cette étape.
+3. La préparation ne part que du bouton **Préparer USB**, après un second
+   récapitulatif. Elle passe uniquement par le câble USB : toute commande
+   `devel-su` est refusée sur une autre adresse. ResurectPhone essaie le mot de passe administrateur
    d’origine `rootme` avec `devel-su`. Il ne demande un mot de passe
    personnalisé que si celui d’origine est refusé. Cette priorité est conservée
    à chaque tentative. Les secrets passent par l’entrée standard et leurs
@@ -156,12 +166,14 @@ et le noyau actif reste `2.6.32.54-dfl61-20121301`.
    compagnon `resurectphone-n9`, puis ouvre une autre connexion sans clé ni
    mot de passe pour vérifier le résultat. Elle enregistre aussi le mode
    `windows_network` dans `/Meego/System/UsbMode`.
-5. Les prochains PC peuvent s’appairer sans saisie sur cette liaison USB.
-   Le bouton **Préparer USB** relance la vérification et la préparation.
+5. Les prochains PC peuvent s’appairer sans saisie sur cette liaison USB,
+   toujours après l’accord de leur utilisateur. **Réseaux et SDK → Désactiver
+   l’accès sans mot de passe** referme cet accès.
 
 Si aucun premier accès SSH n’est possible, le repli par stockage USB reste
-disponible : copie dans `MyDocs/ResurectPhone`, puis lancement unique depuis
-Terminal avec `devel-su`. Ce repli n’est pas nécessaire quand SSH fonctionne.
+disponible depuis **Préparer USB**, après confirmation : copie dans
+`MyDocs/ResurectPhone`, puis lancement unique depuis Terminal avec `devel-su`.
+Cette copie n’est plus faite automatiquement au branchement. Ce repli n’est pas nécessaire quand SSH fonctionne.
 Le script autonome est
 [`tools/n9/enable-usb-passwordless.sh`](../../tools/n9/enable-usb-passwordless.sh).
 
