@@ -39,8 +39,15 @@ public partial class N9NetworkDialog : Window
                 "waiting" => "en attente du réseau", "disabled" => "désactivée", _ => "en attente du service"
             });
         DisconnectButton.IsEnabled = _network.IsUsbTransport;
-        SdkState.Text = snapshot.WifiSdkPasswordless ? "Accès SDK sans mot de passe activé en USB et en Wi-Fi." :
-            "Accès SDK sans mot de passe par Wi-Fi désactivé. Une clé enregistrée peut toujours être utilisée.";
+        SdkState.Text = snapshot.PasswordlessAccess switch
+        {
+            N9PasswordlessAccess.NetworkLegacy =>
+                "Attention : l’ancien mode « USB et Wi-Fi » est actif. Tout appareil du réseau peut ouvrir une session sans mot de passe. " +
+                "Branchez le câble USB, puis choisissez « Désactiver » ou « Activer (USB uniquement) » pour le fermer.",
+            N9PasswordlessAccess.UsbOnly => "Accès sans mot de passe activé, limité au câble USB. Le Wi-Fi exige une clé enregistrée.",
+            _ => "Accès sans mot de passe désactivé. Une clé enregistrée peut toujours être utilisée."
+        };
+        SdkUsbButton.IsEnabled = SdkOffButton.IsEnabled = _network.IsUsbTransport;
         if (scan) VisibleNetworks.Text = snapshot.Available.Count == 0 ? "Aucun réseau signalé par le N9." :
             string.Join(" · ", snapshot.Available.Select(p => p.Name));
         var backups = await _maintenance.ReadSettingsBackupsAsync();
@@ -82,8 +89,28 @@ public partial class N9NetworkDialog : Window
     private async void Force_Click(object sender, RoutedEventArgs e) => await RunAsync(() => ApplyAsync(p => _network.SetWifiAutomaticAsync(ProfileId(), true, true, p)));
     private async void Manual_Click(object sender, RoutedEventArgs e) => await RunAsync(() => ApplyAsync(p => _network.SetWifiAutomaticAsync(ProfileId(), false, false, p)));
     private async void Disconnect_Click(object sender, RoutedEventArgs e) => await RunAsync(() => ApplyAsync(p => _network.DisconnectWifiAsync(ProfileId(), p)));
-    private async void SdkUsb_Click(object sender, RoutedEventArgs e) => await RunAsync(() => ApplyAsync(p => _network.ConfigureSdkAccessAsync(false, p)));
-    private async void SdkWifi_Click(object sender, RoutedEventArgs e) => await RunAsync(() => ApplyAsync(p => _network.ConfigureSdkAccessAsync(true, p)));
+    private async void SdkUsb_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ConfirmPasswordless(true)) { Result.Text = "Aucune modification."; return; }
+        await RunAsync(() => ApplyAsync(p => _network.SetUsbPasswordlessAsync(true, p)));
+    }
+
+    private async void SdkOff_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ConfirmPasswordless(false)) { Result.Text = "Aucune modification."; return; }
+        await RunAsync(() => ApplyAsync(p => _network.SetUsbPasswordlessAsync(false, p)));
+    }
+
+    private bool ConfirmPasswordless(bool enable) => MessageBox.Show(this,
+        enable
+            ? "Le N9 acceptera une session developer sans mot de passe depuis le câble USB uniquement. " +
+              "Le Wi-Fi et les autres réseaux restent refusés.\n\nRisque : toute personne qui branche ce N9 à un ordinateur " +
+              "peut ouvrir une session. Une sauvegarde est créée ; « Désactiver » ou l’historique remet l’état précédent.\n\nContinuer ?"
+            : "Le N9 n’acceptera plus de session sans mot de passe. Les PC déjà appairés gardent leur clé. " +
+              "SDK Connectivity redonnera un mot de passe temporaire à sa prochaine ouverture.\n\n" +
+              "Une sauvegarde est créée ; l’historique permet de revenir en arrière.\n\nContinuer ?",
+        enable ? "Activer l’accès USB sans mot de passe" : "Désactiver l’accès sans mot de passe",
+        MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
     private async void Restore_Click(object sender, RoutedEventArgs e) => await RunAsync(async () =>
     {
         if (Backups.SelectedItem is not N9SettingsBackup backup) throw new N9ConnectionException("Choisissez une sauvegarde.");

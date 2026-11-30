@@ -5,6 +5,7 @@
     <Project Path="src/ResurectPhone.Infrastructure.Windows/ResurectPhone.Infrastructure.Windows.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ResurectPhone.App.Tests/ResurectPhone.App.Tests.csproj" />
     <Project Path="tests/ResurectPhone.Infrastructure.Windows.Tests/ResurectPhone.Infrastructure.Windows.Tests.csproj" />
   </Folder>
 </Solution>

@@ -33,7 +33,12 @@ public sealed partial class N9SshConnectionService
         return JsonDocument.Parse(json);
     }
 
-    internal static N9NetworkSnapshot ParseNetworkSnapshot(string json, bool wifiSdkPasswordless)
+    internal static N9PasswordlessAccess ParsePasswordlessAccess(string output) =>
+        output.Contains("NETWORK", StringComparison.Ordinal) ? N9PasswordlessAccess.NetworkLegacy
+        : output.Contains("USB", StringComparison.Ordinal) ? N9PasswordlessAccess.UsbOnly
+        : N9PasswordlessAccess.Disabled;
+
+    internal static N9NetworkSnapshot ParseNetworkSnapshot(string json, N9PasswordlessAccess passwordless)
     {
         using var document = JsonDocument.Parse(json);
         var data = document.RootElement;
@@ -46,15 +51,17 @@ public sealed partial class N9SshConnectionService
         return new(profiles, available, data.GetProperty("address").GetString()!,
             (data.GetProperty("radios").GetInt32() & 5) == 5, data.GetProperty("powerSaving").GetBoolean(),
             data.GetProperty("searchInterval").ValueKind == JsonValueKind.Number ? data.GetProperty("searchInterval").GetInt32() : null,
-            data.GetProperty("daemon").TryGetProperty("phase", out var phase) ? phase.GetString()! : "absent", wifiSdkPasswordless);
+            data.GetProperty("daemon").TryGetProperty("phase", out var phase) ? phase.GetString()! : "absent", passwordless);
     }
 
     public Task<N9NetworkSnapshot> ReadNetworksAsync(bool scan = false, CancellationToken cancellationToken = default) =>
         WithMaintenanceClientAsync(async (client, _) =>
         {
             using var document = await RunNetworkAsync(client, new { action = scan ? "scan" : "status" }, cancellationToken);
-            var sdk = await RunMaintenanceScriptAsync(client, "test -f /var/lib/resurectphone/wifi-sdk-enabled", null, cancellationToken);
-            return ParseNetworkSnapshot(document.RootElement.GetRawText(), sdk.Status == 0);
+            var sdk = await RunMaintenanceScriptAsync(client,
+                "if test -f /var/lib/resurectphone/wifi-sdk-enabled; then echo NETWORK; " +
+                "elif test -f /var/lib/resurectphone/usb-enabled; then echo USB; else echo OFF; fi", null, cancellationToken);
+            return ParseNetworkSnapshot(document.RootElement.GetRawText(), ParsePasswordlessAccess(sdk.Output));
         }, cancellationToken);
 
     public Task<N9MaintenanceReport> ConnectWifiAsync(string profileId, CancellationToken cancellationToken = default) =>
@@ -64,11 +71,11 @@ public sealed partial class N9SshConnectionService
             if (!IsUsbTransport)
             {
                 using var before = await RunNetworkAsync(client, new { action = "status" }, cancellationToken);
-                if (!ParseNetworkSnapshot(before.RootElement.GetRawText(), false).Profiles.Any(p => p.Id == profileId && p.Connected))
+                if (!ParseNetworkSnapshot(before.RootElement.GetRawText(), N9PasswordlessAccess.Disabled).Profiles.Any(p => p.Id == profileId && p.Connected))
                     throw new N9ConnectionException("Branchez le câble USB pour changer de réseau Wi-Fi sans interrompre la liaison avec ResurectPhone.");
             }
             using var result = await RunNetworkAsync(client, new { action = "connect", id = profileId }, cancellationToken);
-            var state = ParseNetworkSnapshot(result.RootElement.GetRawText(), false);
+            var state = ParseNetworkSnapshot(result.RootElement.GetRawText(), N9PasswordlessAccess.Disabled);
             if (!state.Profiles.Any(p => p.Id == profileId && p.Connected)) throw new N9ConnectionException("La connexion au réseau choisi n’est pas confirmée.");
             return new N9MaintenanceReport("Wi-Fi connecté et vérifié", "Adresse du N9 : " + state.Address);
         }, cancellationToken);
@@ -82,7 +89,7 @@ public sealed partial class N9SshConnectionService
             {
                 if (force && !enabled) throw new ArgumentException("La reconnexion forcée exige l’activation de la connexion automatique.");
                 using var before = await RunNetworkAsync(client, new { action = "status" }, cancellationToken);
-                var profile = ParseNetworkSnapshot(before.RootElement.GetRawText(), false).Profiles.SingleOrDefault(p => p.Id == profileId)
+                var profile = ParseNetworkSnapshot(before.RootElement.GetRawText(), N9PasswordlessAccess.Disabled).Profiles.SingleOrDefault(p => p.Id == profileId)
                     ?? throw new N9ConnectionException("Le profil Wi-Fi choisi n’existe plus.");
                 if (force) await EnsureWifiCompanionAsync(client, password, cancellationToken);
                 var id = Guid.NewGuid().ToString("N");
@@ -103,7 +110,7 @@ public sealed partial class N9SshConnectionService
                         RequireSuccess(start, "Le service de reconnexion ne démarre pas.");
                     }
                     using var verified = await RunNetworkAsync(client, new { action = "status" }, cancellationToken);
-                    var updated = ParseNetworkSnapshot(verified.RootElement.GetRawText(), false).Profiles.Single(p => p.Id == profileId);
+                    var updated = ParseNetworkSnapshot(verified.RootElement.GetRawText(), N9PasswordlessAccess.Disabled).Profiles.Single(p => p.Id == profileId);
                     if (updated.Automatic != enabled || updated.Forced != force) throw new N9ConnectionException("Le N9 n’a pas conservé les réglages demandés.");
                     return new N9MaintenanceReport(force ? "Reconnexion Wi-Fi forcée activée" : enabled ? "Connexion Wi-Fi automatique activée" : "Connexion automatique désactivée",
                         profile.Name + (force ? "\nLe service du N9 relance la connexion lorsque le Wi-Fi est perdu, même lorsque ResurectPhone est fermé. Le mode avion et l’arrêt du Wi-Fi restent respectés." : "\nRéglage enregistré et relu sur le téléphone.") +
@@ -131,7 +138,7 @@ public sealed partial class N9SshConnectionService
             return await WithMaintenanceClientAsync(async (client, _) =>
             {
                 using var result = await RunNetworkAsync(client, new { action = "disconnect", id = profileId }, cancellationToken);
-                if (ParseNetworkSnapshot(result.RootElement.GetRawText(), false).Profiles.Any(p => p.Id == profileId && p.Connected))
+                if (ParseNetworkSnapshot(result.RootElement.GetRawText(), N9PasswordlessAccess.Disabled).Profiles.Any(p => p.Id == profileId && p.Connected))
                     throw new N9MaintenanceFailureException("La déconnexion n’est pas encore confirmée ; actualisez l’état.", settings.BackupPath!);
                 return settings with { Summary = "Wi-Fi déconnecté", Detail = "La reconnexion automatique de ce profil est désactivée. Vous pouvez la rétablir ou restaurer la sauvegarde." };
             }, cancellationToken);

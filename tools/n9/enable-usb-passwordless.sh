@@ -1,5 +1,9 @@
 #!/bin/sh
-# ResurectPhone: persistent passwordless SDK access (USB, optionally Wi-Fi).
+# ResurectPhone: passwordless SDK access, limited to the USB link.
+# Usage: sh resurectphone-usb-setup.sh [usb|disable]
+#   usb (default)  enable passwordless developer login from the USB subnet only
+#   disable        close passwordless access and keep a restorable backup
+# Network (Wi-Fi) passwordless access is never offered: root must stay USB-only.
 set -eu
 PATH=/bin:/sbin:/usr/bin:/usr/sbin
 LC_ALL=C
@@ -9,37 +13,39 @@ test "$(id -u)" = 0 || { echo "Les droits administrateur du N9 sont nécessaires
 config=/etc/ssh/sshd_config
 sshd=/usr/sbin/sshd
 work=/var/lib/resurectphone
-# No argument preserves the selected scope during automatic USB preparation.
-scope=${1:-preserve}
+scope=${1:-usb}
 case "$scope" in
-    preserve) if [ -f "$work/wifi-sdk-enabled" ]; then scope=usb-wifi; else scope=usb; fi ;;
-    usb|usb-wifi) ;;
+    usb|preserve) scope=usb ;;
+    disable) ;;
+    usb-wifi)
+        echo "L'accès sans mot de passe par Wi-Fi n'est plus proposé : seul l'USB est autorisé." >&2
+        exit 1 ;;
     *) echo "Portee SDK inconnue." >&2; exit 1 ;;
 esac
-wifi_auth=no
-if [ "$scope" = usb-wifi ]; then wifi_auth=yes; fi
 test -f "$config"
 test -x "$sshd"
-command -v inotifywait >/dev/null 2>&1 || {
-    echo "L'outil inotifywait est nécessaire pour conserver le réglage USB." >&2
-    exit 1
-}
 id developer >/dev/null 2>&1
 
 configured=0
 if grep -q '^# ResurectPhone USB access v4$' "$config"; then
     configured=1
-elif grep -qi '^[[:space:]]*Match[[:space:]]' "$config"; then
+elif [ "$scope" = usb ] && grep -qi '^[[:space:]]*Match[[:space:]]' "$config"; then
     echo "Des règles SSH personnalisées existent : vérification nécessaire." >&2
     exit 1
 fi
 
-# Harmattan stores the developer password in passwd; some variants use shadow.
-accounts=/etc/passwd
-if [ -f /etc/shadow ]; then accounts="$accounts /etc/shadow"; fi
-if ! awk -F: '$2 == "" && $1 != "developer" { found=1 } END { exit found ? 1 : 0 }' $accounts; then
-    echo "Un autre compte possède un mot de passe vide : aucune modification effectuée." >&2
-    exit 1
+if [ "$scope" = usb ]; then
+    command -v inotifywait >/dev/null 2>&1 || {
+        echo "L'outil inotifywait est nécessaire pour conserver le réglage USB." >&2
+        exit 1
+    }
+    # Harmattan stores the developer password in passwd; some variants use shadow.
+    accounts=/etc/passwd
+    if [ -f /etc/shadow ]; then accounts="$accounts /etc/shadow"; fi
+    if ! awk -F: '$2 == "" && $1 != "developer" { found=1 } END { exit found ? 1 : 0 }' $accounts; then
+        echo "Un autre compte possède un mot de passe vide : aucune modification effectuée." >&2
+        exit 1
+    fi
 fi
 
 umask 077
@@ -51,7 +57,6 @@ cp -p "$config" "$backup/sshd_config"
 cp -p /etc/passwd "$backup/passwd"
 if [ -f /etc/shadow ]; then cp -p /etc/shadow "$backup/shadow"; fi
 if [ -f "$work/usb-enabled" ]; then touch "$backup/was-enabled"; fi
-if [ -f "$work/wifi-sdk-enabled" ]; then touch "$backup/was-wifi-enabled"; fi
 
 cat > "$backup/restore.sh" <<'RESTORE'
 #!/bin/sh
@@ -60,9 +65,18 @@ PATH=/bin:/sbin:/usr/bin:/usr/sbin
 export PATH
 cd "$(dirname "$0")"
 initctl stop resurectphone-usb-access >/dev/null 2>&1 || true
-cp -p ./sshd_config /etc/ssh/sshd_config
+# A restore never reopens passwordless access from the network (older
+# backups may contain the former "USB and Wi-Fi" mode).
+awk '
+    /^# ResurectPhone USB access v4$/ { managed=1 }
+    managed && /^Match User developer Address \*,!192[.]168[.]2[.]0\/24$/ { wifi=1; print; next }
+    wifi && /^Match / { wifi=0 }
+    wifi && /^[[:space:]]*PasswordAuthentication / { print "    PasswordAuthentication no"; next }
+    { print }
+' ./sshd_config > ./sshd_config.restore
+cat ./sshd_config.restore > /etc/ssh/sshd_config
+rm -f ./sshd_config.restore
 rm -f /var/lib/resurectphone/usb-enabled /var/lib/resurectphone/wifi-sdk-enabled
-if [ -f ./was-wifi-enabled ]; then touch /var/lib/resurectphone/wifi-sdk-enabled; fi
 # Restore only developer's password, preserving changes to other accounts.
 restore_password() {
     awk -F: 'NR == FNR { if ($1 == "developer") password=$2; next }
@@ -82,6 +96,58 @@ echo "Configuration USB précédente restaurée."
 RESTORE
 chmod 700 "$backup/restore.sh"
 
+changed=0
+finished=0
+finish() {
+    result=$?
+    if [ "$changed" = 1 ] && [ "$finished" = 0 ]; then
+        set +e
+        sh "$backup/restore.sh" >&2
+        echo "Préparation interrompue : configuration restaurée." >&2
+    fi
+    exit "$result"
+}
+
+if [ "$scope" = disable ]; then
+    # Drop our managed Match block (always appended last) and, only when we added
+    # it, the global empty-password switch. Other administrator rules are kept.
+    if [ "$configured" = 1 ]; then
+        awk '/^# ResurectPhone USB access v4$/ { exit } $0 != "PermitEmptyPasswords yes" { print }' \
+            "$config" > "$backup/sshd_config.new"
+    else
+        cp -p "$config" "$backup/sshd_config.new"
+    fi
+    "$sshd" -t -f "$backup/sshd_config.new"
+    # "*" refuses every password while keeping key logins (only "!" locks on Linux).
+    # SDK Connectivity sets a new temporary password the next time it is opened.
+    seal_password() {
+        awk -F: 'BEGIN { OFS=":" } $1 == "developer" && $2 == "" { $2="*" } { print }' "$1" > "$backup/account.new"
+        cat "$backup/account.new" > "$1"
+        rm -f "$backup/account.new"
+    }
+    trap finish 0
+    trap 'exit 1' HUP INT TERM
+    changed=1
+    # Stop the watcher first: it would empty the password again.
+    initctl stop resurectphone-usb-access >/dev/null 2>&1 || true
+    rm -f "$work/usb-enabled" "$work/wifi-sdk-enabled"
+    cat "$backup/sshd_config.new" > "$config"
+    seal_password /etc/passwd
+    if [ -f /etc/shadow ]; then seal_password /etc/shadow; fi
+    "$sshd" -t
+    if [ -s /var/run/sshd.pid ]; then kill -HUP "$(cat /var/run/sshd.pid)"; fi
+    accounts=/etc/passwd
+    if [ -f /etc/shadow ]; then accounts="$accounts /etc/shadow"; fi
+    if awk -F: '$1 == "developer" && $2 == "" { found=1 } END { exit found ? 0 : 1 }' $accounts; then
+        echo "Le mot de passe développeur est encore vide." >&2
+        exit 1
+    fi
+    finished=1
+    printf 'RESURECTPHONE_BACKUP=%s\n' "$backup"
+    echo 'RESURECTPHONE_USB_DISABLED'
+    exit 0
+fi
+
 if [ "$configured" = 0 ]; then
     {
         # OpenSSH 5.1 only accepts PermitEmptyPasswords in the global section.
@@ -98,7 +164,8 @@ else
     cp -p "$config" "$backup/sshd_config.new"
 fi
 # Rewrite only our managed non-USB block; keep all administrator rules intact.
-awk -v allow="$wifi_auth" '
+# Passwordless access from any network other than USB is always refused.
+awk -v allow=no '
     /^# ResurectPhone USB access v4$/ { managed=1 }
     managed && /^Match User developer Address \*,!192[.]168[.]2[.]0\/24$/ { wifi=1; print; next }
     wifi && /^Match / { wifi=0 }
@@ -150,7 +217,7 @@ JOB
 "$sshd" -T -f "$backup/sshd_config.new" -C user=developer,host=usb-client,addr=192.168.2.14 |
     grep -q '^passwordauthentication yes$'
 "$sshd" -T -f "$backup/sshd_config.new" -C user=developer,host=other-client,addr=192.168.3.14 |
-    grep -q "^passwordauthentication $wifi_auth\$"
+    grep -q '^passwordauthentication no$'
 sh -n "$backup/watcher.new"
 
 # Aegis protects /etc/init: package our own files with reference hashes.
@@ -193,17 +260,6 @@ printf '2.0\n' > "$backup/debian-binary"
     done
 ) > "$backup/resurectphone-n9.deb"
 
-changed=0
-finished=0
-finish() {
-    result=$?
-    if [ "$changed" = 1 ] && [ "$finished" = 0 ]; then
-        set +e
-        sh "$backup/restore.sh" >&2
-        echo "Préparation interrompue : configuration restaurée." >&2
-    fi
-    exit "$result"
-}
 trap finish 0
 trap 'exit 1' HUP INT TERM
 changed=1
@@ -211,7 +267,7 @@ initctl stop resurectphone-usb-access >/dev/null 2>&1 || true
 dpkg -i "$backup/resurectphone-n9.deb"
 cat "$backup/sshd_config.new" > "$config"
 touch "$work/usb-enabled"
-if [ "$scope" = usb-wifi ]; then touch "$work/wifi-sdk-enabled"; else rm -f "$work/wifi-sdk-enabled"; fi
+rm -f "$work/wifi-sdk-enabled"
 initctl reload-configuration
 initctl start resurectphone-usb-access
 passwd -d developer >/dev/null

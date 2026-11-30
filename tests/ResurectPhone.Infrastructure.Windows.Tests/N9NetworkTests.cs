@@ -41,12 +41,12 @@ public sealed class N9NetworkTests
               {"id":"c","name":"Autre","security":"NONE","automatic":null,"forced":false,"connected":false}],
              "available":[{"name":"Café","signal":8},{"name":"Café","signal":7}],
              "address":"192.168.1.9","radios":15,"powerSaving":true,"searchInterval":60,"daemon":{"phase":"retrying"}}
-            """, true);
+            """, N9PasswordlessAccess.UsbOnly);
         Assert.True(state.Profiles[0].Connected);
         Assert.False(state.Profiles[0].Automatic);
         Assert.True(state.Profiles[1].Forced);
         Assert.Null(state.Profiles[2].Automatic);
-        Assert.True(state.WifiSdkPasswordless);
+        Assert.Equal(N9PasswordlessAccess.UsbOnly, state.PasswordlessAccess);
         Assert.True(state.PowerSaving);
         Assert.True(state.RadioEnabled);
         Assert.Single(state.Available);

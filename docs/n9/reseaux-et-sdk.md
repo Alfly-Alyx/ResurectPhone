@@ -3,7 +3,7 @@
 ## Commandes
 
 Ouvrir **Nokia N9 → Réseaux et SDK → Gérer les réseaux et le SDK** après connexion.
-Le bouton **Connexion Wi-Fi…** accepte l’adresse IPv4 locale affichée par SDK Connectivity. La clé du PC est réutilisée et l’empreinte du téléphone est vérifiée. Une première connexion peut demander le mot de passe SDK, puis la clé permet les connexions suivantes. L’adresse enregistrée est réutilisée au prochain lancement ; le branchement USB reprend la liaison USB.
+Le bouton **Connexion Wi-Fi…** accepte l’adresse IPv4 locale affichée par SDK Connectivity. La clé du PC est réutilisée et l’empreinte du téléphone est vérifiée. Une première connexion demande l’accord de l’utilisateur et le mot de passe SDK, puis la clé permet les connexions suivantes. Par Wi-Fi, ResurectPhone consulte le téléphone ; toute opération administrateur (`devel-su`) est refusée tant que le N9 n’est pas relié en USB. L’adresse enregistrée est réutilisée au prochain lancement ; le branchement USB reprend la liaison USB.
 
 La fenêtre permet de :
 
@@ -11,10 +11,10 @@ La fenêtre permet de :
 - connecter un profil, activer son automatisme Harmattan ou le remettre en connexion manuelle ;
 - **forcer la reconnexion** avec un service sur le N9, autonome lorsque le PC est fermé ;
 - déconnecter le réseau après désactivation de son automatisme ;
-- choisir le SDK **sans mot de passe en USB seul** ou **en USB et en Wi-Fi** ;
+- **activer** l’accès sans mot de passe, limité au câble USB, ou le **désactiver** ;
 - restaurer une sauvegarde depuis l’historique.
 
-Changer de réseau et déconnecter nécessitent une liaison USB pour pouvoir vérifier le résultat. Les réglages d’automatisme et du SDK peuvent être appliqués par Wi-Fi. La création de nouveaux profils reste à effectuer sur le téléphone. Les mots de passe Wi-Fi ne sont pas lus ni exportés.
+Changer de réseau et déconnecter nécessitent une liaison USB pour pouvoir vérifier le résultat. Les réglages d’automatisme et l’accès sans mot de passe demandent des droits administrateur : ils exigent donc aussi le câble USB. La création de nouveaux profils reste à effectuer sur le téléphone. Les mots de passe Wi-Fi ne sont pas lus ni exportés.
 
 ## Fonctionnement
 
@@ -22,9 +22,13 @@ Le composant Python 2.6 utilise libconnsettings, ICD2 et libconic. Il modifie `a
 
 Le paquet `resurectphone-n9-network` installe un service Upstart repris au démarrage de la session. Les réglages restent sous `.config/resurectphone` et `.cache/resurectphone` sur le N9. Une sauvegarde des seuls réglages concernés accompagne chaque changement d’automatisme ; les erreurs déclenchent une restauration.
 
-Le SDK utilise le compagnon `resurectphone-n9` version 0.1.2. Son surveillant maintient vide le mot de passe développeur lorsque SDK Connectivity le régénère. Le choix USB/Wi-Fi est conservé lors des préparations USB ultérieures. Le mode USB seul exige une clé hors du sous-réseau USB. Le mode USB et Wi-Fi ouvre l’accès développeur à tout appareil pouvant joindre SSH sur le N9. Le mot de passe du réseau Wi-Fi et celui de devel-su ne changent pas ; root ne devient pas accessible directement par SSH.
+L’accès sans mot de passe utilise le compagnon `resurectphone-n9` version 0.1.2. Son surveillant maintient vide le mot de passe développeur lorsque SDK Connectivity le régénère. Il n’est accepté que depuis le sous-réseau USB `192.168.2.0/24` ; depuis toute autre adresse, une clé est exigée. L’ancien mode « USB et Wi-Fi » a été supprimé le 30 novembre 2026 : il ouvrait une session développeur à tout appareil du réseau, et donc root avec le mot de passe d’origine `rootme`. Le script refuse désormais `usb-wifi`, et toute nouvelle préparation USB referme un accès réseau laissé par une ancienne version. La fenêtre signale cet ancien état s’il est encore présent.
 
-Chaque modification SDK sauvegarde la configuration SSH et le mot de passe développeur précédent sur le téléphone. Le logiciel valide la configuration effective, recharge SSH et teste une nouvelle connexion sans mot de passe. Le retour au mode USB seul vérifie également le refus de cette connexion lorsqu’il est appliqué en Wi-Fi. En cas d’erreur, une restauration est tentée. L’historique fournit aussi un retour arrière volontaire.
+**Désactiver** arrête le surveillant, retire le bloc SSH géré par ResurectPhone et la ligne `PermitEmptyPasswords yes`, puis remplace un mot de passe développeur vide par `*`, qui refuse tout mot de passe sans bloquer les clés. SDK Connectivity redonne un mot de passe temporaire à sa prochaine ouverture. Le paquet reste installé mais inactif.
+
+Chaque modification sauvegarde la configuration SSH et le mot de passe développeur précédent sur le téléphone. Le logiciel valide la configuration effective, recharge SSH, puis vérifie par USB qu’une connexion sans mot de passe est acceptée (activation) ou refusée (désactivation). En cas d’erreur, une restauration est tentée. L’historique fournit aussi un retour arrière volontaire ; une restauration ne rouvre jamais l’accès réseau sans mot de passe.
+
+Point à vérifier sur le matériel : si le réseau Wi-Fi utilise lui-même `192.168.2.0/24`, un appareil de ce réseau entre dans la plage USB. OpenSSH 5.1 d’Harmattan ne permet pas de filtrer par interface locale.
 
 ## Essais du 29 septembre 2026
 

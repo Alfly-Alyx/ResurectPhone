@@ -19,6 +19,12 @@ public interface IN9PairingInteraction
 
     bool ConfirmForgetPairing();
 
+    /// <summary>Asks before installing this PC's key on the phone.</summary>
+    bool ConfirmPairing();
+
+    /// <summary>Asks before the USB preparation (root script, or copy of the script to the phone).</summary>
+    bool ConfirmUsbPreparation(bool phoneIsPaired);
+
     N9UsbSetupStageResult TryStageUsbSetupScript();
 
     void ExportUsbSetupScript();

@@ -21,7 +21,8 @@ public sealed partial class N9SshConnectionService
     }
 
     public async Task<N9ConnectionStatus> ConnectAtAddressAsync(string address, string? temporaryPassword = null,
-        Func<N9HostKeyIdentity, bool>? approveHostKey = null, CancellationToken cancellationToken = default)
+        Func<N9HostKeyIdentity, bool>? approveHostKey = null, bool allowPairing = false,
+        CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(temporaryPassword)) temporaryPassword = null;
         if (!IsLocalAddress(address)) throw new N9ConnectionException("Saisissez l’adresse IPv4 locale affichée par SDK Connectivity.");
@@ -42,8 +43,17 @@ public sealed partial class N9SshConnectionService
                     _pairingStore.Save(pairing);
                     return status with { IsPaired = true };
                 }
-                catch (N9ConnectionException error) when (error.InnerException is SshAuthenticationException) { }
+                catch (N9ConnectionException error) when (error.InnerException is SshAuthenticationException)
+                {
+                    // Reading never re-pairs: installing a new key is a change on the phone.
+                    if (!allowPairing)
+                        throw new N9AuthenticationRequiredException(
+                            "Le N9 a refusé la clé de ce PC. Cliquez sur « Connecter le N9 » pour l’appairer de nouveau.", error);
+                }
             }
+            if (!allowPairing)
+                throw new N9AuthenticationRequiredException(
+                    "Ce PC n’est pas encore appairé avec le N9. Cliquez sur « Connecter le N9 » pour l’autoriser.");
             var auth = temporaryPassword is null ? (AuthenticationMethod)new NoneAuthenticationMethod(DefaultUserName)
                 : new PasswordAuthenticationMethod(DefaultUserName, temporaryPassword);
             using var client = new SshClient(new ConnectionInfo(address, DefaultPort, DefaultUserName, auth)
@@ -67,7 +77,7 @@ public sealed partial class N9SshConnectionService
         finally { _maintenanceLock.Release(); }
     }
 
-    public async Task<N9MaintenanceReport> ConfigureSdkAccessAsync(bool includeWifi, char[]? administratorPassword = null,
+    public async Task<N9MaintenanceReport> SetUsbPasswordlessAsync(bool enabled, char[]? administratorPassword = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -76,31 +86,31 @@ public sealed partial class N9SshConnectionService
             {
                 using var resource = typeof(N9SshConnectionService).Assembly.GetManifestResourceStream("ResurectPhone.N9SdkSetup")!;
                 using var reader = new StreamReader(resource);
-                var script = "set -- " + (includeWifi ? "usb-wifi" : "usb") + "\n" + await reader.ReadToEndAsync(cancellationToken);
-                await ReleasePackageManagerAsync(client, password, cancellationToken);
+                var script = "set -- " + (enabled ? "usb" : "disable") + "\n" + await reader.ReadToEndAsync(cancellationToken);
+                if (enabled)
+                    await ReleasePackageManagerAsync(client, password, cancellationToken);
                 var result = await RunMaintenanceScriptAsync(client, script, password, cancellationToken);
-                RequireSuccess(result, "Le réglage de l’accès SDK a échoué.");
+                RequireSuccess(result, enabled
+                    ? "L’activation de l’accès USB sans mot de passe a échoué."
+                    : "La désactivation de l’accès sans mot de passe a échoué.");
+                var marker = enabled ? "RESURECTPHONE_USB_READY" : "RESURECTPHONE_USB_DISABLED";
                 var match = Regex.Match(result.Output, @"(?m)^RESURECTPHONE_BACKUP=(/var/lib/resurectphone/backups/usb-[0-9]+-[0-9]+)\r?$");
-                if (!match.Success) throw new N9ConnectionException("La sauvegarde de l’accès SDK n’a pas été confirmée.");
+                if (!match.Success || !result.Output.Contains(marker, StringComparison.Ordinal))
+                    throw new N9ConnectionException("La sauvegarde de l’accès SDK n’a pas été confirmée.");
                 var original = match.Groups[1].Value;
                 var backup = "/var/lib/resurectphone/maintenance/" + Guid.NewGuid().ToString("N");
                 try
                 {
                     RequireSuccess(await RunMaintenanceScriptAsync(client, BackupPreamble(backup, "sh " + original + "/restore.sh"), password, cancellationToken),
                         "L’enregistrement du retour arrière a échoué.");
-                    await new N9SettingsHistory(pairing.HostKeySha256).SaveAsync("n9.networks", backup, "Accès SDK USB / Wi-Fi", cancellationToken);
-                    using var anonymous = new SshClient(new ConnectionInfo(pairing.Host, pairing.Port, pairing.UserName,
-                        new NoneAuthenticationMethod(pairing.UserName)) { Timeout = ConnectionTimeout });
-                    PinHostKey(anonymous, pairing);
-                    var shouldAllow = includeWifi || IsUsbTransport;
-                    try
-                    {
-                        await ConnectAsync(anonymous, cancellationToken);
-                        if (!shouldAllow) throw new N9ConnectionException("L’accès SDK sans mot de passe reste ouvert par Wi-Fi.");
-                        if (!(await ProbeAsync(anonymous, cancellationToken)).IsHarmattan)
-                            throw new N9ConnectionException("La connexion SDK sans mot de passe n’a pas été confirmée.");
-                    }
-                    catch (N9ConnectionException error) when (!shouldAllow && error.InnerException is SshAuthenticationException) { }
+                    await new N9SettingsHistory(pairing.HostKeySha256).SaveAsync("n9.networks", backup,
+                        enabled ? "Accès USB sans mot de passe activé" : "Accès sans mot de passe désactivé", cancellationToken);
+                    // Administrator operations only run over USB, so this probe uses the USB link.
+                    var anonymousAllowed = await CanConnectAnonymouslyAsync(pairing, cancellationToken);
+                    if (anonymousAllowed != enabled)
+                        throw new N9ConnectionException(enabled
+                            ? "La connexion USB sans mot de passe n’a pas été confirmée."
+                            : "Le N9 accepte encore une connexion sans mot de passe.");
                 }
                 catch
                 {
@@ -108,9 +118,11 @@ public sealed partial class N9SshConnectionService
                         "La restauration automatique de l’accès SDK a échoué. Sauvegarde : " + original);
                     throw;
                 }
-                return new N9MaintenanceReport(includeWifi ? "SDK sans mot de passe en USB et en Wi-Fi" : "SDK sans mot de passe en USB",
-                    includeWifi ? "L’accès SDK est ouvert aux PC branchés en USB et aux appareils pouvant joindre le N9 par le réseau. Le réglage reste actif lorsque SDK Connectivity renouvelle son mot de passe."
-                        : "Le câble USB suffit pour appairer un nouveau PC. En Wi-Fi, une clé enregistrée est nécessaire. L’accès administrateur conserve son mot de passe.", BackupPath: backup);
+                return enabled
+                    ? new N9MaintenanceReport("Accès SDK sans mot de passe : USB uniquement",
+                        "Un PC branché en USB peut ouvrir une session développeur sans mot de passe. Par Wi-Fi, une clé enregistrée reste nécessaire et aucune opération administrateur n’est possible.", BackupPath: backup)
+                    : new N9MaintenanceReport("Accès sans mot de passe désactivé",
+                        "Le compte développeur n’accepte plus de mot de passe vide. Les PC déjà appairés gardent leur clé. SDK Connectivity redonnera un mot de passe temporaire à sa prochaine ouverture.", BackupPath: backup);
             }, cancellationToken), cancellationToken);
         }
         finally { if (administratorPassword is not null) Array.Clear(administratorPassword); }

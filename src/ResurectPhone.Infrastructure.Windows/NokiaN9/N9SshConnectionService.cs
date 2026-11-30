@@ -62,15 +62,19 @@ public sealed partial class N9SshConnectionService : IN9ConnectionService, IN9Ma
     }
 
     public async Task<N9ConnectionStatus> PairWithoutPasswordAsync(
+        Func<N9HostKeyIdentity, bool> approveHostKey,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(approveHostKey);
         N9HostKeyIdentity? observedKey = null;
         using var client = new SshClient(CreateConnectionInfo(
             new NoneAuthenticationMethod(DefaultUserName)));
         client.HostKeyReceived += (_, eventArgs) =>
         {
-            observedKey = ToIdentity(eventArgs);
-            eventArgs.CanTrust = true;
+            var identity = ToIdentity(eventArgs);
+            eventArgs.CanTrust = approveHostKey(identity);
+            if (eventArgs.CanTrust)
+                observedKey = identity;
         };
 
         try
@@ -85,7 +89,7 @@ public sealed partial class N9SshConnectionService : IN9ConnectionService, IN9Ma
         }
 
         if (observedKey is null)
-            throw new N9ConnectionException("Le N9 n’a pas présenté d’empreinte SSH.");
+            throw new N9ConnectionException("L’empreinte SSH du Nokia N9 n’a pas été approuvée.");
 
         var status = await ProbeAsync(client, cancellationToken);
         if (!status.IsHarmattan)
