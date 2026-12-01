@@ -111,3 +111,33 @@ Le N9 n’a reçu aucun autre noyau et n’a pas été flashé pendant ces essai
 Une vingt-deuxième fiche, **Réseaux et SDK**, permet les réglages des profils Wi-Fi, la reconnexion forcée autonome et l’accès SDK sans mot de passe en USB ou USB et Wi-Fi. La connexion SSH par Wi-Fi est intégrée. Voir [les commandes, l’architecture et les essais restant sur le téléphone](reseaux-et-sdk.md).
 
 Les 93 tests .NET et 6 tests Python passent. L’état réseau a été lu sur le N9 ; les modifications n’ont pas encore été appliquées, car sa liaison Wi-Fi est devenue indisponible avant les essais et aucun USB N9 n’était présent.
+
+## Essais du 1er décembre 2026 (nouvelle interface)
+
+N9 branché en USB, avec l’accord d’Alyx. Pas de flashage, mot de passe
+administrateur d’origine inchangé.
+
+- **État laissé par l’incident du 30/11** (lecture seule) : paquet
+  `resurectphone-n9` 0.1.2 installé, `dpkg --audit` sans erreur, une seule clé
+  `resurectphone-n9` dans `authorized_keys2` (plus quatre clés `androlink-n9`,
+  laissées en place), aucun marqueur d’accès Wi-Fi, accès sans mot de passe
+  limité au bloc USB v4. L’horloge du N9 était revenue en août 2013.
+- **Aucune modification au branchement** : l’application ouverte plus d’une
+  minute avec le N9 branché a seulement lu le téléphone ; les empreintes de
+  `sshd_config`, `passwd`, `authorized_keys2`, des sauvegardes et de la liste
+  des paquets sont identiques avant et après.
+- **Désactiver puis réactiver l’accès sans mot de passe** (écran Accès et
+  sécurité) : réussi deux fois. Défaut trouvé et corrigé : chaque cycle
+  ajoutait une ligne `PermitRootLogin no` en tête de `sshd_config`. Après
+  correction, deux cycles laissent le fichier à la même taille.
+- **Remise en service complète** : les cinq étapes enchaînées réussissent
+  (sources, applications Nokia en bon état donc non modifiées, TLS 1.2 vérifié
+  avec remise à l’heure, MeeShop réinstallé, GPS et Cartes). Liste des paquets
+  inchangée ensuite.
+- Les écrans ont été pilotés par leur logique (modèles de vue réels sur le
+  vrai N9). Le contrôle de l’écran Windows n’a pas été accordé : le rendu
+  visuel n’a été vérifié qu’avec un N9 simulé.
+- Non essayé : refus de root par le Wi-Fi sur le téléphone réel (le N9
+  n’était connecté à aucun réseau Wi-Fi ; le refus est couvert par les tests
+  automatiques). La règle sshd couvre encore tout le sous-réseau
+  192.168.2.0/24 (constat S4 de l’audit).
