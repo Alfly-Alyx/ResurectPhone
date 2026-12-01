@@ -1,0 +1,44 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:n9="clr-namespace:ResurectPhone.App.Presentation.N9">
+    <DataTemplate x:Key="SystemImageCard">
+        <Border Style="{DynamicResource Card}" Margin="0,0,0,8" Padding="18,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,16,0">
+                    <TextBlock FontSize="15">
+                        <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Version, Mode=OneWay}" Foreground="{DynamicResource MutedTextBrush}" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,6">
+                        <Run Text="{Binding ForSystem, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Date, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding WhatChanges}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Caution}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="#8A5300" />
+                    <TextBlock Text="{Binding Source}" Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" />
+                </StackPanel>
+                <ContentControl Grid.Column="1" Style="{StaticResource Pill}" Tag="{Binding UseTone}" Content="{Binding UseText}" VerticalAlignment="Top" />
+            </Grid>
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type n9:N9SystemImagesPageViewModel}">
+        <ScrollViewer Style="{StaticResource PageScroll}">
+            <StackPanel Style="{StaticResource PageBody}">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PageHeader}" />
+                <Border Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                        CornerRadius="6" Padding="14,10" Margin="0,0,0,8">
+                    <TextBlock Text="{Binding PhoneSummary}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                </Border>
+
+                <TextBlock Text="Noyaux" Style="{DynamicResource SectionTitle}" Margin="0,14,0,10" />
+                <ItemsControl ItemsSource="{Binding Kernels}" ItemTemplate="{StaticResource SystemImageCard}" />
+
+                <TextBlock Text="ROM (système complet)" Style="{DynamicResource SectionTitle}" />
+                <ItemsControl ItemsSource="{Binding Roms}" ItemTemplate="{StaticResource SystemImageCard}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+</ResourceDictionary>

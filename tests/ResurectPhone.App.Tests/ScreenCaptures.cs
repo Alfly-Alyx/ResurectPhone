@@ -98,6 +98,8 @@ public sealed class ScreenCaptures
         Open("Réseaux Wi-Fi", "11-wifi");
         Open("Accès et sécurité", "12-acces");
         Open("Revenir en arrière", "13-retour-arriere");
+        Open("Noyaux et ROM", "14a-noyaux-et-rom");
+        Open("Ajouter ou retirer", "14b-ajouter-retirer");
         Open(N9Functions.Kernel.Title, "14-noyau");
         Open(N9Functions.DeveloperTools.Title, "15-outils");
         Open("Journal", "16-journal");
