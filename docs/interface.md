@@ -25,9 +25,14 @@ arrière avant chaque action.
   téléphone », « Vérifier le téléphone » ne font que lire. Les boutons
   d’action restent grisés tant que le N9 n’est pas relié par câble, avec la
   raison affichée.
-- **Mode expert.** Noyau kernel-plus, outils développeur, installation d’un
-  `.deb` et suppression en ignorant les dépendances n’apparaissent qu’après
-  avoir cliqué sur « Mode expert ».
+- **Pas de mode expert.** Toutes les fonctions sont visibles. Le noyau
+  kernel-plus et les outils développeur sont rangés dans la rubrique
+  « Système » ; l’installation d’un `.deb` et la suppression en ignorant les
+  dépendances sont dans « Autres opérations » de l’écran Applications, avec
+  leur récapitulatif (case à cocher en plus pour la suppression forcée).
+- **Ouverture sur l’accueil.** Le logiciel s’ouvre toujours sur l’accueil,
+  même avec un N9 branché : la carte Nokia N9 indique « Branché : cliquez
+  pour commencer ». La détection lit le téléphone sans changer d’écran.
 - **Journal.** Chaque action et chaque erreur sont notées en clair dans
   l’écran Journal et dans `%LOCALAPPDATA%\ResurectPhone\journal.txt`, que
   l’utilisateur peut enregistrer pour une demande d’aide. Aucun mot de passe
@@ -42,11 +47,11 @@ arrière avant chaque action.
 | Nokia N9 | État du téléphone | Identité et tableau de santé (vert, orange, rouge) lu sans modification, bouton « Ouvrir » vers la réparation |
 | Nokia N9 | Remise en service complète | Sources, applications Nokia bloquantes, Internet, boutique, GPS : une seule confirmation, arrêt au premier échec, mot de passe administrateur demandé une seule fois |
 | Nokia N9 | Internet, Boutique, GPS, Compte Nokia, Sources, Applications Nokia bloquantes | Une réparation par écran : problème, ce qui change, risque, retour arrière, ce qui a été essayé sur un N9, vérification, action, sauvegardes |
-| Nokia N9 | Applications | Rechercher, sauvegarder, supprimer (sauvegarde d’abord), réinstaller une sauvegarde |
+| Nokia N9 | Applications | Rechercher, sauvegarder, supprimer (sauvegarde d’abord), réinstaller une sauvegarde, installer un .deb, suppression en ignorant les dépendances |
 | Nokia N9 | Réseaux Wi-Fi | Réseaux enregistrés, connexion, automatique, reconnexion forcée, manuelle |
 | Nokia N9 | Accès et sécurité | Autorisation de ce PC, accès sans mot de passe par USB (préparer, désactiver, fermer l’ancien accès réseau) |
 | Nokia N9 | Revenir en arrière | Toutes les sauvegardes de réglages du téléphone, et le dossier des applications sauvegardées |
-| Nokia N9 (expert) | Noyau kernel-plus, Outils développeur | Préparation du noyau sans flashage ; neuf ensembles d’outils |
+| Nokia N9 (Système) | Noyau kernel-plus, Outils développeur | Préparation du noyau sans flashage ; neuf ensembles d’outils |
 | Android | Gestionnaire des tâches | Processus en temps réel, libération de la mémoire après confirmation |
 | Windows Phone | Windows Phone | Détection ; fonctions prévues présentées comme telles |
 | Toutes | Journal | Historique en clair, enregistrable |
@@ -71,7 +76,8 @@ $env:RESURECTPHONE_CAPTURES = "$env:TEMP\captures"; $env:RESURECTPHONE_THEME = "
 `tests/ResurectPhone.App.Tests` vérifie sur un N9 simulé que la détection ne
 fait que lire, qu’un refus de récapitulatif ne modifie rien, que la remise en
 service suit l’ordre prévu et s’arrête au premier échec, que les écrans de
-lecture n’écrivent jamais et que le mode expert masque les fonctions techniques.
+lecture n’écrivent jamais, que toutes les fonctions sont visibles et que le
+branchement d’un N9 laisse la fenêtre sur l’accueil.
 
 ## Reste à faire
 

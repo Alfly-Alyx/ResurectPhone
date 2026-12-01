@@ -21,12 +21,11 @@ public sealed class NavItem
     private readonly Func<PageViewModel>? _factory;
     private PageViewModel? _page;
 
-    public NavItem(string title, string glyph, Func<PageViewModel> factory, bool isExpert = false)
+    public NavItem(string title, string glyph, Func<PageViewModel> factory)
     {
         Title = title;
         Glyph = glyph;
         _factory = factory;
-        IsExpert = isExpert;
     }
 
     private NavItem(string title)
@@ -41,13 +40,14 @@ public sealed class NavItem
     public string Title { get; }
     public string Glyph { get; }
     public bool IsHeader { get; }
-    public bool IsExpert { get; }
     public PageViewModel Page => _page ??= _factory!();
 }
 
 public sealed class HomePageViewModel(ShellViewModel shell) : PageViewModel(
     "Bienvenue dans ResurectPhone", "Quel téléphone voulez-vous remettre en service ?")
 {
+    public N9Session N9 => shell.N9;
+
     public RelayCommand OpenN9Command { get; } = new(() => shell.OpenFamily(PhoneFamily.NokiaN9));
     public RelayCommand OpenAndroidCommand { get; } = new(() => shell.OpenFamily(PhoneFamily.Android));
     public RelayCommand OpenWindowsPhoneCommand { get; } = new(() => shell.OpenFamily(PhoneFamily.WindowsPhone));
@@ -55,7 +55,8 @@ public sealed class HomePageViewModel(ShellViewModel shell) : PageViewModel(
 
 /// <summary>
 /// The main window: one screen at a time, chosen in a short navigation pane. Each phone family
-/// shows only its own screens; technical screens appear in expert mode only.
+/// shows only its own screens. Every function is visible: there is no separate expert mode.
+/// The window always opens on the home screen, even when a phone is plugged in.
 /// </summary>
 public sealed class ShellViewModel : ObservableObject
 {
@@ -69,7 +70,6 @@ public sealed class ShellViewModel : ObservableObject
     private PhoneFamily _family;
     private NavItem? _selectedItem;
     private PageViewModel _currentPage;
-    private bool _isExpertMode;
 
     public ShellViewModel(
         IPhoneDiscoveryService discovery,
@@ -87,12 +87,12 @@ public sealed class ShellViewModel : ObservableObject
         NavItem Function(N9Function function)
         {
             var item = new NavItem(function.Title, function.Glyph,
-                () => new N9FunctionPageViewModel(function, n9, prompts, journal), function.IsExpert);
+                () => new N9FunctionPageViewModel(function, n9, prompts, journal));
             _n9FunctionItems[function.Id] = item;
             return item;
         }
 
-        _n9Applications = new N9ApplicationsPageViewModel(n9, prompts, journal, () => IsExpertMode);
+        _n9Applications = new N9ApplicationsPageViewModel(n9, prompts, journal);
         _n9Items =
         [
             new NavItem("Brancher le téléphone", "", () => new N9ConnectPageViewModel(n9, prompts, journal)),
@@ -105,8 +105,8 @@ public sealed class ShellViewModel : ObservableObject
             new NavItem("Réseaux Wi-Fi", "", () => new N9WifiPageViewModel(n9, prompts, journal)),
             new NavItem("Accès et sécurité", "", () => new N9AccessPageViewModel(n9, prompts, journal)),
             new NavItem("Revenir en arrière", "", () => new N9UndoPageViewModel(n9, prompts, journal)),
-            NavItem.Header("Mode expert"),
-            .. N9Functions.ExpertFunctions.Select(Function)
+            NavItem.Header("Système"),
+            .. N9Functions.SystemFunctions.Select(Function)
         ];
         _androidItems =
         [
@@ -117,18 +117,12 @@ public sealed class ShellViewModel : ObservableObject
             new NavItem("Windows Phone", "", () => new WindowsPhonePageViewModel(discovery))
         ];
 
-        ToggleExpertCommand = new RelayCommand(() => IsExpertMode = !IsExpertMode);
         _currentPage = _home.Page;
         _selectedItem = _home;
         RebuildNavigation();
+        // Detection never changes the screen: the home screen shows that a N9 is plugged in.
         n9.N9Detected += (_, _) =>
-        {
-            if (_family == PhoneFamily.None)
-            {
-                OpenFamily(PhoneFamily.NokiaN9);
-                journal.Add(StatusTone.Neutral, "Nokia N9 détecté sur le câble USB", "Lecture seule : rien n’a été modifié.");
-            }
-        };
+            journal.Add(StatusTone.Neutral, "Nokia N9 détecté sur le câble USB", "Lecture seule : rien n’a été modifié.");
     }
 
     public N9Session N9 { get; }
@@ -137,7 +131,6 @@ public sealed class ShellViewModel : ObservableObject
     /// <summary>False with the « --sans-detection » option: nothing is read from a phone until the user asks.</summary>
     public bool AutomaticDetection { get; init; } = true;
     public ObservableCollection<NavItem> NavItems { get; } = [];
-    public RelayCommand ToggleExpertCommand { get; }
 
     public PhoneFamily Family
     {
@@ -163,23 +156,6 @@ public sealed class ShellViewModel : ObservableObject
         PhoneFamily.WindowsPhone => "Windows Phone",
         _ => string.Empty
     };
-
-    public bool IsExpertMode
-    {
-        get => _isExpertMode;
-        set
-        {
-            if (!SetField(ref _isExpertMode, value))
-                return;
-            OnPropertyChanged(nameof(ExpertButtonText));
-            _n9Applications.RefreshExpertMode();
-            if (!value && SelectedItem?.IsExpert == true)
-                SelectedItem = Family == PhoneFamily.NokiaN9 ? _n9Items[0] : _home;
-            RebuildNavigation();
-        }
-    }
-
-    public string ExpertButtonText => IsExpertMode ? "Quitter le mode expert" : "Mode expert";
 
     public NavItem? SelectedItem
     {
@@ -256,16 +232,7 @@ public sealed class ShellViewModel : ObservableObject
             PhoneFamily.WindowsPhone => _windowsPhoneItems,
             _ => []
         };
-        for (var index = 0; index < family.Count; index++)
-        {
-            var item = family[index];
-            if (item.IsExpert && !IsExpertMode)
-                continue;
-            // A section title is shown only if a visible screen follows it.
-            if (item.IsHeader && !family.Skip(index + 1).TakeWhile(next => !next.IsHeader).Any(next => !next.IsExpert || IsExpertMode))
-                continue;
-            items.Add(item);
-        }
+        items.AddRange(family);
         items.Add(_journal);
 
         var selected = _selectedItem;

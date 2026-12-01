@@ -31,7 +31,6 @@ public sealed record N9Function(
     string Tested,
     string Glyph,
     N9FunctionKind Kind = N9FunctionKind.Standard,
-    bool IsExpert = false,
     IReadOnlyList<N9AppShortcut>? Shortcuts = null,
     /// <summary>Feature ids whose saved settings this screen can restore.</summary>
     IReadOnlyList<string>? BackupFeatureIds = null)
@@ -171,8 +170,7 @@ public static class N9Functions
         "Il suffit de supprimer le dossier MyDocs/ResurectPhone/Kernels du N9. La sauvegarde du noyau reste sur le PC.",
         "Préparation réussie sur un N9 variante 005 le 26/09/2026. Le flashage n’est pas encore proposé.",
         "",
-        N9FunctionKind.Kernel,
-        IsExpert: true);
+        N9FunctionKind.Kernel);
 
     public static N9Function DeveloperTools { get; } = new(
         "n9.devtools",
@@ -189,12 +187,11 @@ public static class N9Functions
         "Les outils se retirent depuis « Applications ».",
         "Les neuf ensembles ont été installés sur un N9 le 26/09/2026.",
         "",
-        N9FunctionKind.DeveloperTools,
-        IsExpert: true);
+        N9FunctionKind.DeveloperTools);
 
     public static IReadOnlyList<N9Function> Repairs { get; } = [Internet, Store, Gps, Account, Repositories, Dependencies];
 
-    public static IReadOnlyList<N9Function> ExpertFunctions { get; } = [Kernel, DeveloperTools];
+    public static IReadOnlyList<N9Function> SystemFunctions { get; } = [Kernel, DeveloperTools];
 
     public static IReadOnlyList<(string Id, string Title, string Description)> DeveloperToolGroups { get; } =
     [

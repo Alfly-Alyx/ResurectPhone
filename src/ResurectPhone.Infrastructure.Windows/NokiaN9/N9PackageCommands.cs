@@ -39,7 +39,7 @@ internal static partial class N9PackageCommands
     {
         ThrowIfProtected(metadata);
         if (!expertForceConfirmed)
-            throw new InvalidOperationException("La suppression forcée nécessite une confirmation explicite du mode expert.");
+            throw new InvalidOperationException("La suppression forcée nécessite une confirmation explicite.");
         return $"dpkg --force-depends --remove {metadata.Package}";
     }
 
