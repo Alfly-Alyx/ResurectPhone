@@ -313,7 +313,10 @@ public sealed class N9Session : ObservableObject
             OnPropertyChanged(nameof(Device));
             var viaWifi = _connection is IN9NetworkService { IsUsbTransport: false };
             SetStatus(viaWifi ? N9LinkState.ReadyWifi : N9LinkState.ReadyUsb,
-                PhoneName(details), DescribeN9(details));
+                PhoneName(details) + (viaWifi ? " connecté par Wi-Fi" : " connecté par câble"),
+                viaWifi
+                    ? "Vous pouvez consulter le téléphone. Les réparations demandent le câble USB."
+                    : "Tout est prêt. " + ShortSystem(details) + "Rien ne sera modifié sans votre accord.");
             if (!automatic)
                 _journal.Add(StatusTone.Success, "Nokia N9 connecté", DescribeN9(details));
         }
@@ -412,8 +415,8 @@ public sealed class N9Session : ObservableObject
             var details = await _connection.ReadDeviceDetailsAsync();
             _device = details;
             OnPropertyChanged(nameof(Device));
-            SetStatus(N9LinkState.ReadyWifi, PhoneName(details) + " — Wi-Fi",
-                "Connecté à " + address + " pour consulter le téléphone. Les réparations demandent le câble USB. " + DescribeN9(details));
+            SetStatus(N9LinkState.ReadyWifi, PhoneName(details) + " connecté par Wi-Fi",
+                "Adresse " + address + ". Vous pouvez consulter le téléphone ; les réparations demandent le câble USB.");
             if (!automatic)
                 _journal.Add(StatusTone.Success, "Nokia N9 connecté par Wi-Fi", address);
         }
@@ -551,7 +554,15 @@ public sealed class N9Session : ObservableObject
     }
 
     private static string PhoneName(N9DeviceDetails details) =>
-        string.IsNullOrWhiteSpace(details.ProductName) ? "Nokia N9" : details.ProductName;
+        string.IsNullOrWhiteSpace(details.ProductName) ? "Nokia N9"
+        : details.ProductName.StartsWith("Nokia", StringComparison.OrdinalIgnoreCase) ? details.ProductName
+        : "Nokia " + details.ProductName;
+
+    private static string ShortSystem(N9DeviceDetails details)
+    {
+        var system = (details.SystemName + " " + details.SystemVersion).Trim();
+        return system.Length == 0 ? string.Empty : system + ". ";
+    }
 
     public static string DescribeN9(N9DeviceDetails details)
     {

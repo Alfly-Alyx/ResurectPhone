@@ -147,7 +147,7 @@ détection automatique se limite à la lecture (règle 1 de
 
 1. Brancher le N9 en mode USB SDK. ResurectPhone le détecte. Si ce PC a déjà
    une clé, il lit le téléphone avec elle ; sinon il n’ouvre aucune session et
-   invite à cliquer sur **Connecter le N9**.
+   invite à cliquer sur **Autoriser ce PC** (bandeau d’état, écran « Brancher le téléphone »).
 2. Après ce clic, un récapitulatif indique ce qui change (ajout d’une clé dans
    `authorized_keys2`) et comment revenir en arrière. Après accord, l’empreinte
    du téléphone est présentée pour confirmation. Sur un N9 d’origine qui refuse
@@ -155,7 +155,7 @@ détection automatique se limite à la lecture (règle 1 de
    temporaire affiché par SDK Connectivity. Une clé propre au PC est installée
    et protégée par le compte Windows ; le mot de passe SDK n’est pas conservé.
    Aucun script administrateur n’est lancé à cette étape.
-3. La préparation ne part que du bouton **Préparer USB**, après un second
+3. La préparation ne part que du bouton **Préparer l’accès USB** (écran « Accès et sécurité »), après un second
    récapitulatif. Elle passe uniquement par le câble USB : toute commande
    `devel-su` est refusée sur une autre adresse. ResurectPhone essaie le mot de passe administrateur
    d’origine `rootme` avec `devel-su`. Il ne demande un mot de passe
@@ -167,11 +167,11 @@ détection automatique se limite à la lecture (règle 1 de
    mot de passe pour vérifier le résultat. Elle enregistre aussi le mode
    `windows_network` dans `/Meego/System/UsbMode`.
 5. Les prochains PC peuvent s’appairer sans saisie sur cette liaison USB,
-   toujours après l’accord de leur utilisateur. **Réseaux et SDK → Désactiver
-   l’accès sans mot de passe** referme cet accès.
+   toujours après l’accord de leur utilisateur. **Accès et sécurité → Désactiver**
+   referme cet accès.
 
 Si aucun premier accès SSH n’est possible, le repli par stockage USB reste
-disponible depuis **Préparer USB**, après confirmation : copie dans
+disponible depuis **Préparer l’accès USB**, après confirmation : copie dans
 `MyDocs/ResurectPhone`, puis lancement unique depuis Terminal avec `devel-su`.
 Cette copie n’est plus faite automatiquement au branchement. Ce repli n’est pas nécessaire quand SSH fonctionne.
 Le script autonome est

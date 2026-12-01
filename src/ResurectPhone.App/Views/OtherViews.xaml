@@ -65,9 +65,11 @@
             </UniformGrid>
 
             <Grid Grid.Row="3" Margin="0,0,0,8">
-                <TextBox Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" Width="320" HorizontalAlignment="Left" Padding="8,6"
-                         ToolTip="Filtrer par nom, numéro, utilisateur ou commande" />
-                <TextBlock Text="{Binding LastRefreshText}" Style="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                <StackPanel HorizontalAlignment="Left">
+                    <TextBlock Text="Filtrer par nom, numéro, utilisateur ou commande" Style="{StaticResource Label}" />
+                    <TextBox Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" Width="320" Padding="8,6" />
+                </StackPanel>
+                <TextBlock Text="{Binding LastRefreshText}" Style="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,6" />
             </Grid>
 
             <DataGrid Grid.Row="4" ItemsSource="{Binding Processes}" AutoGenerateColumns="False" IsReadOnly="True"

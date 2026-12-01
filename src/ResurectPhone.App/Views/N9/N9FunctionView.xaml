@@ -24,7 +24,7 @@
                 <!-- 1. What it does -->
                 <Border Style="{DynamicResource Card}" Padding="20,18" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="Ce que fait cette réparation" FontWeight="SemiBold" FontSize="15" />
+                        <TextBlock Text="Ce que cela fait" FontWeight="SemiBold" FontSize="15" />
                         <TextBlock Text="{Binding Description}" Margin="0,6,0,12" TextWrapping="Wrap" />
 
                         <StackPanel Visibility="{Binding HasChoices, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,12">
