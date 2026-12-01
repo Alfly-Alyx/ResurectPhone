@@ -5,9 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
-    <Version>0.1.0</Version>
-    <InformationalVersion>0.1.0-dev</InformationalVersion>
-    <FileVersion>0.1.0.0</FileVersion>
+    <Version>0.2.0</Version>
+    <InformationalVersion>0.2.0</InformationalVersion>
+    <FileVersion>0.2.0.0</FileVersion>
     <Company>Alfly-Alyx</Company>
     <Product>ResurectPhone</Product>
   </PropertyGroup>
