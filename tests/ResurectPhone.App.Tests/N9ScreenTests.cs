@@ -87,7 +87,28 @@ public sealed class N9ScreenTests
         Assert.Equal(StatusTone.Attention, page.Items.Single(item => item.Function.Id == "n9.internet").Tone);
         Assert.Equal(StatusTone.Success, page.Items.Single(item => item.Function.Id == "n9.dependencies").Tone);
         Assert.Equal(StatusTone.Success, page.Items.Single(item => item.Function.Id == "n9.gps").Tone);
-        Assert.Contains(page.Identity, pair => pair.Value == "RM-696");
+        Assert.Contains("RM-696", page.Identity, StringComparison.Ordinal);
+        Assert.Equal(StatusTone.Attention, page.VerdictTone);
+        Assert.Equal("1 fonction(s) à réparer sur 6.", page.Verdict);
+    }
+
+    [Fact]
+    public async Task TheDashboardRepairsOnlyWhatNeedsIt()
+    {
+        var (session, phone, prompts, journal) = await ConnectedAsync();
+        var page = new N9StatusPageViewModel(session, prompts, journal, _ => { });
+        page.CheckAllCommand.Execute(null);
+        var internet = page.Items.Single(item => item.Function.Id == "n9.internet");
+        Assert.True(internet.RepairCommand.CanExecute(null));
+        Assert.False(page.Items.Single(item => item.Function.Id == "n9.gps").RepairCommand.CanExecute(null));
+
+        prompts.Accept = false;
+        page.RepairAllCommand.Execute(null);
+        Assert.Empty(phone.Writes);
+
+        prompts.Accept = true;
+        page.RepairAllCommand.Execute(null);
+        Assert.Equal(["n9.internet"], phone.Writes);
     }
 
     [Fact]

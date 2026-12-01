@@ -116,9 +116,17 @@ public sealed class N9SystemImagesPageViewModel : N9PageViewModel
                 OnPropertyChanged(nameof(Kernels));
                 OnPropertyChanged(nameof(Roms));
                 OnPropertyChanged(nameof(PhoneSummary));
+                OnPropertyChanged(nameof(Advice));
             }
         };
     }
+
+    /// <summary>The answer to « should I change something? », for this phone.</summary>
+    public string Advice => Session.Device is not { } device
+        ? string.Empty
+        : device.SystemBuild == "DFL61_HARMATTAN_40.2012.21-3_PR_005" && device.KernelVersion.StartsWith("2.6.32.54", StringComparison.Ordinal)
+            ? "Votre N9 a déjà le système final de Nokia et son noyau d’origine. Aucune mise à jour officielle n’existe : rien n’est nécessaire pour le remettre en service. kernel-plus est la seule option pour Harmattan ; elle reste facultative et seulement préparée."
+            : "Votre N9 n’a pas la combinaison testée (PR1.3 variante 005, noyau 2.6.32.54). ResurectPhone ne propose rien pour ce système et ce noyau.";
 
     public string PhoneSummary => Session.Device is { } device
         ? $"Votre N9 : noyau {device.KernelVersion}, système {device.SystemBuild}, code régional {device.SalesCode}."

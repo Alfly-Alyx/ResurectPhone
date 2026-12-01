@@ -30,8 +30,33 @@
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PageHeader}" />
                 <Border Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                         CornerRadius="6" Padding="14,10" Margin="0,0,0,8">
-                    <TextBlock Text="{Binding PhoneSummary}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                    <StackPanel>
+                        <TextBlock Text="{Binding PhoneSummary}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Visibility="{Binding Advice, Converter={StaticResource VisibleWhen}}" />
+                    </StackPanel>
                 </Border>
+                <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{DynamicResource Card}" Padding="16,12">
+                        <StackPanel>
+                            <TextBlock Text="Le noyau" FontWeight="SemiBold" />
+                            <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Style="{StaticResource Muted}"
+                                       Text="Le cœur du système : il fait marcher le matériel (écran, radio, stockage). En changer peut ajouter des pilotes, mais un noyau incompatible empêche le téléphone de démarrer." />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{DynamicResource Card}" Padding="16,12">
+                        <StackPanel>
+                            <TextBlock Text="La ROM" FontWeight="SemiBold" />
+                            <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Style="{StaticResource Muted}"
+                                       Text="Le système complet (noyau, applications, réglages). La réinstaller remet le téléphone à neuf et efface ses données. Elle doit correspondre au modèle et au code régional." />
+                        </StackPanel>
+                    </Border>
+                </Grid>
 
                 <TextBlock Text="Noyaux" Style="{DynamicResource SectionTitle}" Margin="0,14,0,10" />
                 <ItemsControl ItemsSource="{Binding Kernels}" ItemTemplate="{StaticResource SystemImageCard}" />
