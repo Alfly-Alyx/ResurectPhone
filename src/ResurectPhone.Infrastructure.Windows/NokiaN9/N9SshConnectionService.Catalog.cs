@@ -54,6 +54,8 @@ public sealed partial class N9SshConnectionService : IN9AppCatalogService
                 }
                 progress?.Report(new($"{step}/{app.Packages.Count} — Téléchargement et vérification de {package.Package}…"));
                 var path = await DownloadCatalogPackageAsync(package, cancellationToken);
+                // Same files, owner fields set to root: Aegis refuses files owned by another user.
+                path = await N9PackageOwnership.EnsureRootOwnedAsync(path, cancellationToken);
                 var local = await InspectLocalPackageAsync(path, cancellationToken);
                 if (local.Metadata.Package != package.Package || local.Metadata.Version != package.Version)
                     throw new InvalidDataException("Identité inattendue pour le paquet " + package.Package + ".");
