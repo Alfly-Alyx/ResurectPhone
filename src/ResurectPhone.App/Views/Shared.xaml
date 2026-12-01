@@ -1,0 +1,120 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:v="clr-namespace:ResurectPhone.App.Views">
+    <!-- Merged after the Windows 10/11 theme: theme keys are read with DynamicResource. -->
+    <v:ToneBrushConverter x:Key="Tone" />
+    <v:VisibleWhenConverter x:Key="VisibleWhen" />
+    <v:StepMarkConverter x:Key="StepMark" />
+    <v:StepToneConverter x:Key="StepTone" />
+
+    <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <Style x:Key="PageScroll" TargetType="ScrollViewer">
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+
+    <Style x:Key="PageBody" TargetType="StackPanel">
+        <Setter Property="Margin" Value="36,28,36,40" />
+        <Setter Property="MaxWidth" Value="960" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+
+    <Style x:Key="Muted" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="Label" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+
+    <Style x:Key="Icon" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+    </Style>
+
+    <Style x:Key="LinkButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <TextBlock x:Name="LinkText" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="LinkText" Property="TextDecorations" Value="Underline" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Title and subtitle of a screen. DataContext: a PageViewModel. -->
+    <DataTemplate x:Key="PageHeader">
+        <StackPanel Margin="0,0,0,18">
+            <TextBlock Text="{Binding Title}" Style="{DynamicResource PageTitle}" />
+            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Muted}" FontSize="15" />
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- Result of the last operation, coloured by its tone. DataContext: a PageViewModel. -->
+    <DataTemplate x:Key="MessageBar">
+        <Border Visibility="{Binding HasMessage, Converter={StaticResource VisibleWhen}}"
+                Background="{Binding MessageTone, Converter={StaticResource Tone}, ConverterParameter=bg}"
+                CornerRadius="6" Padding="14,10" Margin="0,0,0,16">
+            <StackPanel>
+                <ProgressBar IsIndeterminate="True" Margin="0,0,0,8"
+                             Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}" />
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                           Foreground="{Binding MessageTone, Converter={StaticResource Tone}, ConverterParameter=fg}" />
+            </StackPanel>
+        </Border>
+    </DataTemplate>
+
+    <!-- Why the buttons of a N9 screen are disabled. DataContext: a N9PageViewModel. -->
+    <DataTemplate x:Key="UnavailableBar">
+        <Border Visibility="{Binding IsUnavailable, Converter={StaticResource VisibleWhen}}"
+                Background="#FFF4CE" CornerRadius="6" Padding="14,10" Margin="0,0,0,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="#8A5300" FontSize="16" VerticalAlignment="Top" HorizontalAlignment="Left" />
+                <TextBlock Grid.Column="1" Text="{Binding UnavailableReason}" Foreground="#8A5300" TextWrapping="Wrap" />
+            </Grid>
+        </Border>
+    </DataTemplate>
+
+    <!-- A small coloured pill. Tag: StatusTone; Content: text. -->
+    <Style x:Key="Pill" TargetType="ContentControl">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Border Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Tone}, ConverterParameter=bg}"
+                            CornerRadius="10" Padding="10,3" HorizontalAlignment="Left">
+                        <TextBlock Text="{TemplateBinding Content}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Foreground="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Tone}, ConverterParameter=fg}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="Dot" TargetType="Ellipse">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="Height" Value="12" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+</ResourceDictionary>

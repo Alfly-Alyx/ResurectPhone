@@ -1,9 +1,8 @@
 using ResurectPhone.App.Presentation;
-using ResurectPhone.Core.Android;
+using ResurectPhone.App.Presentation.N9;
 using ResurectPhone.Core.Devices;
 using ResurectPhone.Core.Discovery;
 using ResurectPhone.Core.NokiaN9;
-using ResurectPhone.Core.Recovery;
 using ResurectPhone.Infrastructure.Windows.NokiaN9;
 using Xunit;
 
@@ -107,85 +106,50 @@ public sealed class N9ConsentTests
         Assert.Equal(["PrepareUsbAccess"], connection.Writes);
     }
 
-    private static (MainWindowViewModel, FakeN9Connection, FakeInteraction) Create(bool paired)
+    [Fact]
+    public async Task DetectionNeverRunsWhileAnOperationIsInProgress()
+    {
+        var (viewModel, connection, _) = Create(paired: true);
+
+        using (viewModel.SuspendDiscovery())
+            await viewModel.AutoDiscoverN9Async();
+
+        Assert.Empty(connection.ConnectAllowPairing);
+        Assert.Equal(N9LinkState.NotConnected, viewModel.State);
+    }
+
+    [Fact]
+    public async Task APairedN9BecomesReadyByUsb()
+    {
+        var (viewModel, _, _) = Create(paired: true);
+
+        await viewModel.AutoDiscoverN9Async();
+
+        Assert.Equal(N9LinkState.ReadyUsb, viewModel.State);
+        Assert.True(viewModel.IsReady);
+        Assert.Null(viewModel.PrimaryActionText);
+    }
+
+    [Fact]
+    public async Task AnUnpairedN9AsksTheUserToAuthoriseThisPc()
+    {
+        var (viewModel, _, _) = Create(paired: false);
+
+        await viewModel.AutoDiscoverN9Async();
+
+        Assert.Equal(N9LinkState.NeedsAuthorisation, viewModel.State);
+        Assert.Equal("Autoriser ce PC…", viewModel.PrimaryActionText);
+    }
+
+    private static (N9Session, FakeN9Connection, FakeInteraction) Create(bool paired)
     {
         var connection = new FakeN9Connection { HasPairing = paired };
         var interaction = new FakeInteraction();
-        var viewModel = new MainWindowViewModel(new FakeDiscovery(), connection, interaction,
-            new FakeAndroid(), new FakeAndroidInteraction());
+        var viewModel = new N9Session(new FakeDiscovery(), connection, interaction, new ActivityJournal());
         return (viewModel, connection, interaction);
     }
 
-    private sealed class FakeDiscovery : IPhoneDiscoveryService
-    {
-        public Task<IReadOnlyList<DetectedPhone>> DiscoverAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<DetectedPhone>>(
-            [
-                new("usb-n9", "Nokia N9", PhonePlatform.MeeGoHarmattan, null, null, null, null, PhoneCapability.ReadIdentity)
-            ]);
-    }
-
-    private sealed class FakeN9Connection : IN9ConnectionService
-    {
-        private static readonly N9ConnectionStatus Reachable = new(true, true, true, "ok");
-
-        public bool HasPairing { get; set; }
-        public bool KeyAccepted { get; set; } = true;
-        public string? SavedAddress => HasPairing ? N9SshConnectionService.DefaultUsbHost : null;
-        public List<string> Writes { get; } = [];
-        public List<bool> ConnectAllowPairing { get; } = [];
-        public int DetailReads { get; private set; }
-
-        public Task<N9ConnectionStatus> ConnectAtAddressAsync(string address, string? temporaryPassword = null,
-            Func<N9HostKeyIdentity, bool>? approveHostKey = null, bool allowPairing = false,
-            CancellationToken cancellationToken = default)
-        {
-            ConnectAllowPairing.Add(allowPairing);
-            if (HasPairing && KeyAccepted)
-                return Task.FromResult(Reachable);
-            if (!allowPairing)
-                throw new N9AuthenticationRequiredException("clé refusée");
-            Writes.Add("PairAtAddress");
-            return Task.FromResult(Reachable);
-        }
-
-        public Task<N9ConnectionStatus> PairAsync(string temporaryPassword, Func<N9HostKeyIdentity, bool> approveHostKey,
-            CancellationToken cancellationToken = default)
-        {
-            Writes.Add("Pair");
-            return Task.FromResult(Reachable);
-        }
-
-        public Task<N9ConnectionStatus> PairWithoutPasswordAsync(Func<N9HostKeyIdentity, bool> approveHostKey,
-            CancellationToken cancellationToken = default)
-        {
-            if (!approveHostKey(new N9HostKeyIdentity("ssh-rsa", "abc", 2048)))
-                throw new N9ConnectionException("empreinte refusée");
-            Writes.Add("PairWithoutPassword");
-            HasPairing = true;
-            return Task.FromResult(Reachable);
-        }
-
-        public Task<N9ConnectionStatus> GetStatusAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(Reachable);
-
-        public Task<N9DeviceDetails> ReadDeviceDetailsAsync(CancellationToken cancellationToken = default)
-        {
-            DetailReads++;
-            return Task.FromResult(new N9DeviceDetails { ProductName = "N9", SystemName = "MeeGo Harmattan" });
-        }
-
-        public Task<N9UsbAccessResult> PrepareUsbAccessAsync(byte[] setupScript, char[]? administratorPassword = null,
-            CancellationToken cancellationToken = default)
-        {
-            Writes.Add("PrepareUsbAccess");
-            return Task.FromResult(new N9UsbAccessResult(false, "/var/lib/resurectphone/backups/usb-1-1"));
-        }
-
-        public void ForgetPairing() => HasPairing = false;
-    }
-
-    private sealed class FakeInteraction : IN9PairingInteraction
+    internal sealed class FakeInteraction : IN9PairingInteraction
     {
         public bool AcceptPairing { get; set; } = true;
         public bool AcceptUsbPreparation { get; set; } = true;
@@ -201,7 +165,6 @@ public sealed class N9ConsentTests
         public string? RequestWifiAddress(string? savedAddress) => null;
         public char[]? RequestAdministratorPassword() => null;
         public byte[] ReadUsbSetupScript() => [];
-        public void ShowMaintenance(RecoveryFeature feature, IN9MaintenanceService service) { }
         public bool ConfirmForgetPairing() => false;
 
         public N9UsbSetupStageResult TryStageUsbSetupScript()
@@ -211,21 +174,5 @@ public sealed class N9ConsentTests
         }
 
         public void ExportUsbSetupScript() => Writes.Add("ExportScript");
-    }
-
-    private sealed class FakeAndroid : IAndroidTaskManagerService
-    {
-        public bool IsAdbAvailable => false;
-        public Task<IReadOnlyList<AndroidDeviceIdentity>> DiscoverDevicesAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<AndroidDeviceIdentity>>([]);
-        public Task<AndroidProcessSnapshot> CaptureAsync(string serial, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-        public Task<AndroidMemoryReleaseResult> ReleaseMemoryAsync(string serial, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-    }
-
-    private sealed class FakeAndroidInteraction : IAndroidTaskManagerInteraction
-    {
-        public bool ConfirmMemoryRelease() => false;
     }
 }

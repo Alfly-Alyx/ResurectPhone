@@ -6,7 +6,7 @@ namespace ResurectPhone.App;
 
 public partial class MainWindow : Window
 {
-    private readonly DispatcherTimer _n9DiscoveryTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly DispatcherTimer _discoveryTimer = new() { Interval = TimeSpan.FromSeconds(5) };
 
     public MainWindow()
     {
@@ -17,21 +17,22 @@ public partial class MainWindow : Window
         MaxHeight = workArea.Height;
         Width = Math.Min(Width, workArea.Width);
         Height = Math.Min(Height, workArea.Height);
-        _n9DiscoveryTimer.Tick += async (_, _) =>
+        _discoveryTimer.Tick += async (_, _) =>
         {
-            if (DataContext is MainWindowViewModel viewModel)
-                await viewModel.AutoDiscoverN9Async();
+            if (DataContext is ShellViewModel shell)
+                await shell.AutoDiscoverAsync();
         };
         Loaded += async (_, _) =>
         {
-            _n9DiscoveryTimer.Start();
-            if (DataContext is MainWindowViewModel viewModel)
-                await viewModel.AutoDiscoverN9Async();
+            if (DataContext is not ShellViewModel shell || !shell.AutomaticDetection)
+                return;
+            _discoveryTimer.Start();
+            await shell.AutoDiscoverAsync();
         };
         Closed += (_, _) =>
         {
-            _n9DiscoveryTimer.Stop();
-            (DataContext as MainWindowViewModel)?.Shutdown();
+            _discoveryTimer.Stop();
+            (DataContext as ShellViewModel)?.Shutdown();
         };
     }
 }
