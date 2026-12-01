@@ -178,6 +178,19 @@ public sealed class N9ScreenTests
     }
 
     [Fact]
+    public async Task KernelsAndRomsAreComparedWithThePhone()
+    {
+        var (session, phone, prompts, journal) = await ConnectedAsync();
+        var page = new N9SystemImagesPageViewModel(session, prompts, journal);
+
+        Assert.Single(page.Kernels, row => row.IsOnPhone);
+        Assert.Equal("Noyau Nokia Harmattan", page.Kernels.Single(row => row.IsOnPhone).Name);
+        Assert.Single(page.Roms, row => row.IsOnPhone);
+        Assert.Contains("RM-696", string.Join(" ", page.Kernels.Select(row => row.ForSystem)), StringComparison.Ordinal);
+        Assert.Empty(phone.Writes);
+    }
+
+    [Fact]
     public async Task TurningOnAutomaticReconnectionUsesTheForcedMode()
     {
         var (session, phone, prompts, journal) = await ConnectedAsync();
