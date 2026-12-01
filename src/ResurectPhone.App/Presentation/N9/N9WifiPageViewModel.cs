@@ -18,16 +18,15 @@ public sealed class N9WifiPageViewModel : N9PageViewModel
         ConnectCommand = new AsyncRelayCommand(() => ChangeAsync("Se connecter à ce réseau",
             ["Le N9 se connecte au réseau « {0} »."], ChangeRisk.Low,
             (network, id, _) => network.ConnectWifiAsync(id)), () => CanAct && Selected is not null);
-        AutomaticCommand = new AsyncRelayCommand(() => ChangeAsync("Connexion automatique",
-            ["Le N9 se connectera seul au réseau « {0} » quand il est à portée."], ChangeRisk.Low,
-            (network, id, secret) => network.SetWifiAutomaticAsync(id, true, false, secret)), () => CanChange && Selected is not null);
-        ForceCommand = new AsyncRelayCommand(() => ChangeAsync("Reconnexion forcée",
-            ["Un service du N9 reconnecte le réseau « {0} » dès qu’il est perdu, même quand ResurectPhone est fermé.",
+        // One switch: on = the N9 reconnects by itself, even when ResurectPhone is closed (forced mode);
+        // off = the N9 connects only when asked.
+        ForceCommand = new AsyncRelayCommand(() => ChangeAsync("Activer la reconnexion automatique",
+            ["Le N9 se reconnecte seul au réseau « {0} » dès qu’il est à portée ou que la connexion se perd, même quand ResurectPhone est fermé.",
              "Le mode avion et l’arrêt du Wi-Fi restent respectés."], ChangeRisk.Low,
-            (network, id, secret) => network.SetWifiAutomaticAsync(id, true, true, secret)), () => CanChange && Selected is not null);
-        ManualCommand = new AsyncRelayCommand(() => ChangeAsync("Connexion manuelle",
+            (network, id, secret) => network.SetWifiAutomaticAsync(id, true, true, secret)), () => CanChange && Selected is { } profile && !IsReconnecting(profile));
+        ManualCommand = new AsyncRelayCommand(() => ChangeAsync("Désactiver la reconnexion automatique",
             ["Le N9 ne se connectera plus seul au réseau « {0} »."], ChangeRisk.Low,
-            (network, id, secret) => network.SetWifiAutomaticAsync(id, false, false, secret)), () => CanChange && Selected is not null);
+            (network, id, secret) => network.SetWifiAutomaticAsync(id, false, false, secret)), () => CanChange && Selected is { } profile && IsReconnecting(profile));
         DisconnectCommand = new AsyncRelayCommand(() => ChangeAsync("Déconnecter",
             ["Le N9 se déconnecte du réseau « {0} »."], ChangeRisk.Low,
             (network, id, secret) => network.DisconnectWifiAsync(id, secret)), () => CanChange && Selected is not null);
@@ -37,7 +36,6 @@ public sealed class N9WifiPageViewModel : N9PageViewModel
     public AsyncRelayCommand RefreshCommand { get; }
     public AsyncRelayCommand ScanCommand { get; }
     public AsyncRelayCommand ConnectCommand { get; }
-    public AsyncRelayCommand AutomaticCommand { get; }
     public AsyncRelayCommand ForceCommand { get; }
     public AsyncRelayCommand ManualCommand { get; }
     public AsyncRelayCommand DisconnectCommand { get; }
@@ -48,9 +46,20 @@ public sealed class N9WifiPageViewModel : N9PageViewModel
         set
         {
             if (SetField(ref _selected, value))
+            {
+                OnPropertyChanged(nameof(ReconnectText));
+                OnPropertyChanged(nameof(HasSelection));
                 RaiseCommandStates();
+            }
         }
     }
+
+    public bool HasSelection => Selected is not null;
+
+    public string ReconnectText => Selected is not { } profile ? string.Empty
+        : IsReconnecting(profile) ? "Reconnexion automatique : activée" : "Reconnexion automatique : désactivée";
+
+    private static bool IsReconnecting(N9WifiProfile profile) => profile.Forced || profile.Automatic == true;
 
     public string NetworkState
     {
@@ -85,7 +94,6 @@ public sealed class N9WifiPageViewModel : N9PageViewModel
         RefreshCommand.RaiseCanExecuteChanged();
         ScanCommand.RaiseCanExecuteChanged();
         ConnectCommand.RaiseCanExecuteChanged();
-        AutomaticCommand.RaiseCanExecuteChanged();
         ForceCommand.RaiseCanExecuteChanged();
         ManualCommand.RaiseCanExecuteChanged();
         DisconnectCommand.RaiseCanExecuteChanged();

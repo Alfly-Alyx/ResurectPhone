@@ -23,3 +23,19 @@ public sealed class N9HealthTests
         Assert.False(N9SshConnectionService.AccountPromptsDisabled("/home/user/.config/Nokia/Maps.conf\nabsent\n/home/user/.config/Nokia/Drive.ini\nabsent\n"));
     }
 }
+
+public sealed class N9HideApplicationsScriptTests
+{
+    [Fact]
+    public void TheScriptKeepsPackagesAndBacksUpMenuEntries()
+    {
+        var script = N9SshConnectionService.BuildHideApplicationsScript("/var/lib/resurectphone/maintenance/" + new string('a', 32), ["twitter-qml"]);
+
+        Assert.Contains("restore.sh", script, StringComparison.Ordinal);
+        Assert.Contains("hidden.list", script, StringComparison.Ordinal);
+        Assert.Contains("/usr/share/applications/", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("dpkg --remove", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("apt-get", script, StringComparison.Ordinal);
+        Assert.Contains("'twitter-qml'", script, StringComparison.Ordinal);
+    }
+}

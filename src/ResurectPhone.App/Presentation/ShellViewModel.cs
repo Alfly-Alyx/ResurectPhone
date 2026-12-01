@@ -102,6 +102,7 @@ public sealed class ShellViewModel : ObservableObject
             .. N9Functions.Repairs.Select(Function),
             NavItem.Header("Gérer"),
             new NavItem("Applications", "", () => _n9Applications),
+            new NavItem("Ajouter ou retirer", "", () => new N9AddAppsPageViewModel(n9, prompts, journal)),
             new NavItem("Réseaux Wi-Fi", "", () => new N9WifiPageViewModel(n9, prompts, journal)),
             new NavItem("Accès et sécurité", "", () => new N9AccessPageViewModel(n9, prompts, journal)),
             new NavItem("Revenir en arrière", "", () => new N9UndoPageViewModel(n9, prompts, journal)),
