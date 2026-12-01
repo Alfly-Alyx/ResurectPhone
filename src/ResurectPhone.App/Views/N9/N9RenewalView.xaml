@@ -1,0 +1,60 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:n9="clr-namespace:ResurectPhone.App.Presentation.N9">
+    <DataTemplate DataType="{x:Type n9:N9RenewalPageViewModel}">
+        <ScrollViewer Style="{StaticResource PageScroll}">
+            <StackPanel Style="{StaticResource PageBody}">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PageHeader}" />
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource UnavailableBar}" />
+
+                <TextBlock Text="Décochez ce dont vous ne voulez pas. L’ordre est fixe : chaque étape prépare la suivante."
+                           Style="{StaticResource Muted}" Margin="0,0,0,10" />
+
+                <ItemsControl ItemsSource="{Binding Steps}" AlternationCount="100">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{DynamicResource Card}" Margin="0,0,0,8" Padding="16,14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="36" />
+                                        <ColumnDefinition Width="40" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,3,0,0"
+                                              IsEnabled="{Binding DataContext.CanChange, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                    <Grid Grid.Column="1" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                        <Ellipse Fill="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=bg}" />
+                                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="14"
+                                                   Foreground="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=fg}" />
+                                    </Grid>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" />
+                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" Margin="0,3,0,6" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Style="{StaticResource Dot}" Width="9" Height="9" Margin="0,0,7,0"
+                                                     Fill="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=dot}" />
+                                            <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" MaxWidth="640"
+                                                       Foreground="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=fg}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                        CornerRadius="6" Padding="14,10" Margin="0,8,0,16">
+                    <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" />
+                </Border>
+
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource MessageBar}" />
+
+                <Button Content="Tout réparer…" Command="{Binding StartCommand}" Style="{DynamicResource PrimaryButton}"
+                        HorizontalAlignment="Left" Padding="22,9" FontSize="15" />
+                <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0"
+                           Text="Un récapitulatif complet de ce qui va changer s’affiche avant que quoi que ce soit ne soit modifié." />
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+</ResourceDictionary>

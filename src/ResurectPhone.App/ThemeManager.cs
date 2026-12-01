@@ -13,7 +13,11 @@ internal static class ThemeManager
         resources.MergedDictionaries.Clear();
         resources.MergedDictionaries.Add(new ResourceDictionary
         {
-            Source = new Uri(theme, UriKind.Relative)
+            Source = new Uri("pack://application:,,,/ResurectPhone;component/" + theme, UriKind.Absolute)
+        });
+        resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/ResurectPhone;component/Views/Shared.xaml", UriKind.Absolute)
         });
     }
 }

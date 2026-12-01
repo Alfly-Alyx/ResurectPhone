@@ -1,0 +1,187 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:p="clr-namespace:ResurectPhone.App.Presentation"
+                    xmlns:a="clr-namespace:ResurectPhone.App.Presentation.Android"
+                    xmlns:w="clr-namespace:ResurectPhone.App.Presentation.WindowsPhone">
+
+    <!-- Android : gestionnaire des tâches -->
+    <DataTemplate DataType="{x:Type a:AndroidTaskManagerPageViewModel}">
+        <Grid Margin="36,28,36,28">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PageHeader}" />
+
+            <Border Grid.Row="1" Style="{DynamicResource Card}" Padding="18,14" Margin="0,0,0,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="28" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Ellipse Style="{StaticResource Dot}" VerticalAlignment="Top" Margin="0,5,0,0" HorizontalAlignment="Left"
+                             Fill="{Binding PhoneTone, Converter={StaticResource Tone}, ConverterParameter=dot}" />
+                    <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                        <TextBlock Text="{Binding PhoneTitle}" FontWeight="SemiBold" FontSize="15" />
+                        <TextBlock Text="{Binding PhoneDetail}" Style="{StaticResource Muted}" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <WrapPanel Grid.Column="2" VerticalAlignment="Center">
+                        <Button Content="Rechercher" Command="{Binding SearchCommand}" Margin="0,0,8,0" />
+                        <Button Content="{Binding MemoryButtonText}" Command="{Binding ReleaseMemoryCommand}" Margin="0,0,8,0" />
+                        <Button Content="{Binding MonitoringButtonText}" Command="{Binding ToggleMonitoringCommand}" Style="{DynamicResource PrimaryButton}" />
+                    </WrapPanel>
+                </Grid>
+            </Border>
+
+            <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,12">
+                <Border Style="{DynamicResource Card}" Margin="0,0,6,0" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Text="Processeur" Style="{StaticResource Label}" />
+                        <TextBlock Text="{Binding CpuText}" FontSize="20" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{DynamicResource Card}" Margin="3,0,3,0" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Text="Mémoire utilisée" Style="{StaticResource Label}" />
+                        <TextBlock Text="{Binding MemoryText}" FontSize="17" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{DynamicResource Card}" Margin="3,0,3,0" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Text="Mémoire disponible" Style="{StaticResource Label}" />
+                        <TextBlock Text="{Binding AvailableMemoryText}" FontSize="17" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{DynamicResource Card}" Margin="6,0,0,0" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Text="Applications et services" Style="{StaticResource Label}" />
+                        <TextBlock Text="{Binding ProcessCountText}" FontSize="20" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <Grid Grid.Row="3" Margin="0,0,0,8">
+                <TextBox Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" Width="320" HorizontalAlignment="Left" Padding="8,6"
+                         ToolTip="Filtrer par nom, numéro, utilisateur ou commande" />
+                <TextBlock Text="{Binding LastRefreshText}" Style="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+
+            <DataGrid Grid.Row="4" ItemsSource="{Binding Processes}" AutoGenerateColumns="False" IsReadOnly="True"
+                      CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      HorizontalGridLinesBrush="{DynamicResource BorderBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                      Background="{DynamicResource SurfaceBrush}" RowBackground="{DynamicResource SurfaceBrush}"
+                      AlternatingRowBackground="{DynamicResource SurfaceSecondaryBrush}" AlternationCount="2"
+                      EnableRowVirtualization="True" SelectionUnit="FullRow">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Nom" Binding="{Binding Name}" Width="1.7*" />
+                    <DataGridTextColumn Header="N°" Binding="{Binding ProcessId}" Width="64" />
+                    <DataGridTextColumn Header="Utilisateur" Binding="{Binding User}" Width="110" />
+                    <DataGridTextColumn Header="Processeur" Binding="{Binding CpuText}" SortMemberPath="CpuUsagePercent" Width="90" />
+                    <DataGridTextColumn Header="Mémoire" Binding="{Binding MemoryText}" SortMemberPath="ResidentMemoryBytes" Width="90" />
+                    <DataGridTextColumn Header="Lecture" Binding="{Binding StorageReadText}" SortMemberPath="StorageReadBytesPerSecond" Width="86" />
+                    <DataGridTextColumn Header="Écriture" Binding="{Binding StorageWriteText}" SortMemberPath="StorageWriteBytesPerSecond" Width="86" />
+                    <DataGridTextColumn Header="Commande" Binding="{Binding CommandLine}" Width="2*" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </DataTemplate>
+
+    <!-- Windows Phone -->
+    <DataTemplate DataType="{x:Type w:WindowsPhonePageViewModel}">
+        <ScrollViewer Style="{StaticResource PageScroll}">
+            <StackPanel Style="{StaticResource PageBody}">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PageHeader}" />
+                <Border Style="{DynamicResource Card}" Padding="18,14" Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="28" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Ellipse Style="{StaticResource Dot}" VerticalAlignment="Top" Margin="0,5,0,0" HorizontalAlignment="Left"
+                                 Fill="{Binding PhoneTone, Converter={StaticResource Tone}, ConverterParameter=dot}" />
+                        <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                            <TextBlock Text="{Binding PhoneTitle}" FontWeight="SemiBold" FontSize="15" />
+                            <TextBlock Text="{Binding PhoneDetail}" Style="{StaticResource Muted}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Rechercher" Command="{Binding SearchCommand}" Style="{DynamicResource PrimaryButton}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+                <TextBlock Text="En préparation" Style="{DynamicResource SectionTitle}" />
+                <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,10"
+                           Text="Ces fonctions ne sont pas encore disponibles. ResurectPhone les proposera uniquement sur les appareils compatibles." />
+                <ItemsControl ItemsSource="{Binding Planned}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{DynamicResource Card}" Padding="16,12" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                    <ContentControl Grid.Column="1" Style="{StaticResource Pill}" Tag="{x:Static p:StatusTone.Neutral}"
+                                                    Content="{Binding Status}" VerticalAlignment="Top" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <!-- Journal -->
+    <DataTemplate DataType="{x:Type p:JournalPageViewModel}">
+        <Grid Margin="36,28,36,28" MaxWidth="960" HorizontalAlignment="Left">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PageHeader}" />
+            <ContentControl Grid.Row="1" Content="{Binding}" ContentTemplate="{StaticResource MessageBar}" />
+            <WrapPanel Grid.Row="2" Margin="0,0,0,10">
+                <Button Content="Enregistrer le journal…" Command="{Binding ExportCommand}" Style="{DynamicResource PrimaryButton}" Margin="0,0,8,0" />
+                <Button Content="Ouvrir le dossier du journal" Command="{Binding OpenFolderCommand}" />
+            </WrapPanel>
+            <Border Grid.Row="3" Style="{DynamicResource Card}" Padding="0">
+                <Grid>
+                    <TextBlock Text="Rien pour l’instant." Style="{StaticResource Muted}" Margin="18,14"
+                               Visibility="{Binding Journal.Entries.Count, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
+                    <ListBox ItemsSource="{Binding Journal.Entries}" BorderThickness="0" Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="8,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="22" />
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Ellipse Style="{StaticResource Dot}" Width="9" Height="9" VerticalAlignment="Top" Margin="0,5,0,0" HorizontalAlignment="Left"
+                                             Fill="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=dot}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding TimeText}" Style="{StaticResource Muted}" />
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12"
+                                                   Visibility="{Binding Detail, Converter={StaticResource VisibleWhen}}" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+        </Grid>
+    </DataTemplate>
+</ResourceDictionary>

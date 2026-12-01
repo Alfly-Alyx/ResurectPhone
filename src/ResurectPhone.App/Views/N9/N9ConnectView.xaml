@@ -1,0 +1,60 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:n9="clr-namespace:ResurectPhone.App.Presentation.N9">
+    <DataTemplate DataType="{x:Type n9:N9ConnectPageViewModel}">
+        <ScrollViewer Style="{StaticResource PageScroll}">
+            <StackPanel Style="{StaticResource PageBody}">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PageHeader}" />
+
+                <ItemsControl ItemsSource="{Binding Steps}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{DynamicResource Card}" Margin="0,0,0,10" Padding="18,16">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="52" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Width="34" Height="34" VerticalAlignment="Top" HorizontalAlignment="Left">
+                                        <Ellipse x:Name="Circle" Fill="#F0F0F0" />
+                                        <TextBlock x:Name="Mark" Text="{Binding Number}" FontWeight="SemiBold" Foreground="#5C5C5C"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock x:Name="StepTitle" Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Text}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding State}" Value="Done">
+                                    <Setter TargetName="Circle" Property="Fill" Value="#13A10E" />
+                                    <Setter TargetName="Mark" Property="Text" Value="&#xE73E;" />
+                                    <Setter TargetName="Mark" Property="FontFamily" Value="{StaticResource IconFont}" />
+                                    <Setter TargetName="Mark" Property="Foreground" Value="White" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding State}" Value="Current">
+                                    <Setter TargetName="Circle" Property="Fill" Value="#0067C0" />
+                                    <Setter TargetName="Mark" Property="Foreground" Value="White" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding State}" Value="Todo">
+                                    <Setter TargetName="StepTitle" Property="Foreground" Value="#5C5C5C" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="Autres façons de se connecter" Style="{DynamicResource SectionTitle}" />
+                <Border Style="{DynamicResource Card}" Padding="18,16">
+                    <StackPanel>
+                        <TextBlock FontWeight="SemiBold" Text="Consulter le N9 par le Wi-Fi" />
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,10"
+                                   Text="Si ce PC est déjà autorisé, vous pouvez lire le téléphone sans câble : saisissez l’adresse IPv4 affichée par SDK Connectivity en mode WLAN. Les réparations demandent toujours le câble USB." />
+                        <Button Content="Se connecter par Wi-Fi…" Command="{Binding Session.ConnectN9WifiCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+</ResourceDictionary>
