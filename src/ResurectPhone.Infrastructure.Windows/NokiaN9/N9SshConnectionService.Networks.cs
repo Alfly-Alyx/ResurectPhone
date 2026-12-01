@@ -152,7 +152,7 @@ public sealed partial class N9SshConnectionService
         var hash = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(python + "\n"))).ToLowerInvariant();
         var check = await RunMaintenanceScriptAsync(client, "test -f /etc/init/resurectphone-wifi.conf && test -f /usr/lib/resurectphone/network-manager.py && sha1sum /usr/lib/resurectphone/network-manager.py", null, cancellationToken);
         if (check.Status == 0 && check.Output.StartsWith(hash + " ", StringComparison.Ordinal)) return;
-        var work = "/home/developer/.resurectphone/wifi-" + Guid.NewGuid().ToString("N");
+        var work = "/var/tmp/resurectphone-wifi-" + Guid.NewGuid().ToString("N"); // root cannot write in /home/developer under Aegis
         var script = "set -eu\numask 022\nmkdir -p " + work + "/data/usr/lib/resurectphone " + work + "/data/etc/init " + work + "/control\n" +
             "cat > " + work + "/data/usr/lib/resurectphone/network-manager.py <<'RESURECTPHONE_NETWORK_PYTHON'\n" + python + "\nRESURECTPHONE_NETWORK_PYTHON\n" +
             "cat > " + work + "/data/etc/init/resurectphone-wifi.conf <<'RESURECTPHONE_WIFI_JOB'\n" +
@@ -166,14 +166,15 @@ public sealed partial class N9SshConnectionService
             "(printf '!<arch>\\n'; for file in debian-binary control.tar.gz data.tar.gz; do size=$(wc -c < \"$file\" | tr -d ' '); printf '%-16s%-12s%-6s%-6s%-8s%-10s`\\n' \"$file\" 0 0 0 100644 \"$size\"; cat \"$file\"; if [ $((size % 2)) = 1 ]; then printf '\\n'; fi; done) > companion.deb\n";
         try
         {
-            RequireSuccess(await RunMaintenanceScriptAsync(client, script, null, cancellationToken), "La préparation du service Wi-Fi a échoué.");
+            // Built as root: Aegis refuses to install files whose archive owner is not root.
+            RequireSuccess(await RunMaintenanceScriptAsync(client, script, password, cancellationToken), "La préparation du service Wi-Fi a échoué.");
             await ReleasePackageManagerAsync(client, password, cancellationToken);
             var install = await RunMaintenanceScriptAsync(client, "dpkg -i " + work + "/companion.deb", password, cancellationToken);
             RequireSuccess(install, "L’installation du service Wi-Fi a échoué.");
         }
         finally
         {
-            try { await RunMaintenanceScriptAsync(client, "rm -rf " + work, null, CancellationToken.None); }
+            try { await RunMaintenanceScriptAsync(client, "rm -rf " + work, password, CancellationToken.None); }
             catch (Exception error) when (IsConnectionFailure(error)) { }
         }
     }
