@@ -65,3 +65,18 @@ public sealed class N9CellularParsingTests
         Assert.Equal(74, state.SignalPercent);
     }
 }
+
+public sealed class N9TimePackageTests
+{
+    [Fact]
+    public void TheTimeServiceIsBuiltAsAPackageWithItsJobAndRule()
+    {
+        var script = N9SshConnectionService.BuildTimePackageScript("print(1)", "print(2)");
+
+        Assert.Contains("/usr/lib/resurectphone-time/sync_time.py", script, StringComparison.Ordinal);
+        Assert.Contains("/etc/init/resurectphone-time.conf", script, StringComparison.Ordinal);
+        Assert.Contains("send_member=\"wall_clock_settings\"", script, StringComparison.Ordinal);
+        Assert.Contains("/var/tmp/resurectphone-time-", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("/home/developer", script, StringComparison.Ordinal);
+    }
+}

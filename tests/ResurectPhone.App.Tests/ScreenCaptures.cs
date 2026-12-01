@@ -99,6 +99,7 @@ public sealed class ScreenCaptures
         Open("Accès et sécurité", "12-acces");
         Open("Revenir en arrière", "13-retour-arriere");
         Open("Appels et SMS", "07a-appels-sms");
+        Open("Date et heure", "07b-date-heure");
         Open("Noyaux", "14a-noyaux");
         Open("ROM", "14c-rom");
         Open("Ajouter ou retirer", "14b-ajouter-retirer");
