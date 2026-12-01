@@ -49,22 +49,12 @@ public sealed class N9HealthItem : ObservableObject
     public void Apply(N9MaintenanceReport report)
     {
         Detail = report.Detail;
-        (Tone, StatusText) = Function.Id switch
+        StatusText = report.Summary;
+        Tone = report.Health switch
         {
-            "n9.internet" => report.BackupPath is not null
-                ? (StatusTone.Success, "Correctif installé par ResurectPhone")
-                : (StatusTone.Attention, "Correctif non installé : les sites https risquent de ne pas s’ouvrir"),
-            "n9.dependencies" => report.Summary.Contains("bon état", StringComparison.Ordinal)
-                ? (StatusTone.Success, "Aucune application Nokia ne bloque les installations")
-                : (StatusTone.Attention, report.Summary),
-            "n9.gps" or "n9.account" when report.Detail.Contains("supl.google.com", StringComparison.Ordinal) =>
-                (StatusTone.Success, "Réglages ResurectPhone en place"),
-            "n9.gps" when report.Detail.Contains("supl.nokia.com", StringComparison.Ordinal) =>
-                (StatusTone.Attention, "Assistance GPS encore réglée sur le serveur Nokia fermé"),
-            "n9.repositories" => report.CanApply
-                ? (StatusTone.Neutral, "Miroirs accessibles : la réparation est possible")
-                : (StatusTone.Attention, report.Summary),
-            _ => (StatusTone.Neutral, report.Summary)
+            N9Health.Ok => StatusTone.Success,
+            N9Health.NeedsRepair => StatusTone.Attention,
+            _ => StatusTone.Neutral
         };
     }
 
@@ -122,7 +112,8 @@ public sealed class N9StatusPageViewModel : N9PageViewModel
 
     public override async Task OnShownAsync()
     {
-        if (Session.IsReady && Items.All(item => item.StatusText == "Pas encore vérifié"))
+        // Read again each time: a repair made on another screen must show here at once.
+        if (Session.IsReady && !IsBusy)
             await CheckAllAsync();
     }
 
