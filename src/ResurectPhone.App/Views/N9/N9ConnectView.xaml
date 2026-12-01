@@ -50,7 +50,7 @@
                     <StackPanel>
                         <TextBlock FontWeight="SemiBold" Text="Consulter le N9 par le Wi-Fi" />
                         <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,10"
-                                   Text="Si ce PC est déjà autorisé, vous pouvez lire le téléphone sans câble : saisissez l’adresse IPv4 affichée par SDK Connectivity en mode WLAN. Les réparations demandent toujours le câble USB." />
+                                   Text="Pour un PC déjà autorisé : adresse IPv4 affichée par SDK Connectivity en mode WLAN. Les réparations demandent le câble USB." />
                         <Button Content="Se connecter par Wi-Fi…" Command="{Binding Session.ConnectN9WifiCommand}" HorizontalAlignment="Left" />
                     </StackPanel>
                 </Border>

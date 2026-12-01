@@ -15,7 +15,7 @@ public sealed class N9ApplicationsPageViewModel : N9PageViewModel
     private string? _lastBackup;
 
     public N9ApplicationsPageViewModel(N9Session session, IUserPrompts prompts, ActivityJournal journal)
-        : base("Applications", "Sauvegarder, retirer ou réinstaller une application. Une sauvegarde précède toujours la suppression.",
+        : base("Applications", string.Empty,
             session, prompts, journal)
     {
         RefreshCommand = new AsyncRelayCommand(LoadAsync, () => CanAct);
@@ -118,7 +118,6 @@ public sealed class N9ApplicationsPageViewModel : N9PageViewModel
         {
             _all = await service.ReadApplicationsAsync();
             ApplyFilter();
-            ShowMessage($"{_all.Count} applications trouvées. Les composants essentiels du système sont protégés.", StatusTone.Success);
         });
     }
 
@@ -192,10 +191,7 @@ public sealed class N9ApplicationsPageViewModel : N9PageViewModel
             force ? "Supprimer quand même" : "Sauvegarder puis supprimer",
             DoubleConfirmation: force ? "J’ai compris que d’autres applications peuvent cesser de fonctionner." : null);
         if (!Prompts.ConfirmChange(summary))
-        {
-            ShowMessage("Suppression annulée. Rien n’a été modifié.", StatusTone.Neutral);
             return;
-        }
 
         using var password = new AdministratorPasswordScope(Prompts);
         await RunAsync("Sauvegarde puis suppression de « " + app.Name + " »…", async () =>
@@ -239,8 +235,8 @@ public sealed class N9ApplicationsPageViewModel : N9PageViewModel
         if (package!.IsRebuiltBackup || N9PackageMaintenancePolicy.IsProtectedPackage(package.Metadata))
         {
             ShowMessage(package.IsRebuiltBackup
-                ? "Ce fichier est une sauvegarde reconstruite : Harmattan refuserait de l’installer. Rien n’a été modifié."
-                : "Ce paquet remplacerait un composant protégé du système. Rien n’a été modifié.", StatusTone.Attention);
+                ? "Ce fichier est une sauvegarde reconstruite : Harmattan refuserait de l’installer."
+                : "Ce paquet remplacerait un composant protégé du système.", StatusTone.Attention);
             return;
         }
 

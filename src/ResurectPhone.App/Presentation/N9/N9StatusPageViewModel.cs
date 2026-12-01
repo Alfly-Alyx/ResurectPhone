@@ -87,7 +87,7 @@ public sealed class N9HealthItem : ObservableObject
 public sealed class N9StatusPageViewModel : N9PageViewModel
 {
     public N9StatusPageViewModel(N9Session session, IUserPrompts prompts, ActivityJournal journal, Action<N9Function> open)
-        : base("État du téléphone", "Ce qui fonctionne et ce qui reste à réparer. La vérification lit le téléphone sans rien modifier.",
+        : base("État du téléphone", string.Empty,
             session, prompts, journal)
     {
         Items = N9Functions.Repairs.Select(function => new N9HealthItem(function, open)).ToArray();
@@ -158,9 +158,7 @@ public sealed class N9StatusPageViewModel : N9PageViewModel
                 }
             }
         });
-        ShowMessage(failures == 0
-                ? "État lu à " + DateTime.Now.ToString("HH:mm") + ". Rien n’a été modifié sur le téléphone."
-                : $"État lu à {DateTime.Now:HH:mm}, avec {failures} vérification(s) impossible(s). Rien n’a été modifié.",
-            failures == 0 ? StatusTone.Success : StatusTone.Attention);
+        if (failures > 0)
+            ShowMessage($"{failures} vérification(s) impossible(s).", StatusTone.Attention);
     }
 }

@@ -22,7 +22,7 @@ public sealed class AdministratorPasswordScope(IUserPrompts prompts) : IDisposab
             if (_password is null)
             {
                 WasCancelled = true;
-                throw new N9ConnectionException("Opération annulée : le mot de passe administrateur du N9 n’a pas été saisi. Rien n’a été modifié.");
+                throw new N9ConnectionException("Opération annulée : mot de passe administrateur non saisi.");
             }
             return await action(_password.ToArray());
         }

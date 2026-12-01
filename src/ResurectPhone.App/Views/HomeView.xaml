@@ -101,9 +101,6 @@
                                         Content="Détection seulement" VerticalAlignment="Center" Margin="12,0,0,0" />
                     </Grid>
                 </Button>
-
-                <TextBlock Style="{StaticResource Muted}" Margin="0,16,0,0" FontSize="12"
-                           Text="ResurectPhone ne modifie jamais un téléphone de lui-même : chaque changement vous est d’abord expliqué, et peut être annulé." />
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

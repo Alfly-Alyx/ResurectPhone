@@ -47,7 +47,7 @@ public sealed class N9RenewalPageViewModel : N9PageViewModel
 {
     public N9RenewalPageViewModel(N9Session session, IUserPrompts prompts, ActivityJournal journal)
         : base("Remise en service complète",
-            "Toutes les réparations utiles, dans le bon ordre, après une seule confirmation.",
+            string.Empty,
             session, prompts, journal)
     {
         Steps =
@@ -70,10 +70,6 @@ public sealed class N9RenewalPageViewModel : N9PageViewModel
     public IReadOnlyList<RenewalStep> Steps { get; }
     public AsyncRelayCommand StartCommand { get; }
 
-    public string Notice =>
-        "Chaque étape a été essayée séparément sur un N9. L’enchaînement complet n’a pas encore été essayé d’un seul tenant. " +
-        "Comptez une dizaine de minutes, câble branché et batterie chargée.";
-
     protected override void OnSessionStateChanged() => StartCommand.RaiseCanExecuteChanged();
     protected override void RaiseCommandStates() => StartCommand.RaiseCanExecuteChanged();
 
@@ -92,10 +88,7 @@ public sealed class N9RenewalPageViewModel : N9PageViewModel
             "Chaque étape garde sa sauvegarde. « Revenir en arrière » liste tout ce qui peut être restauré, même après avoir fermé ResurectPhone.",
             "Tout réparer");
         if (!Prompts.ConfirmChange(summary))
-        {
-            ShowMessage("Remise en service annulée. Rien n’a été modifié sur le téléphone.", StatusTone.Neutral);
             return;
-        }
 
         foreach (var step in Steps)
         {
@@ -143,7 +136,7 @@ public sealed class N9RenewalPageViewModel : N9PageViewModel
 
         if (succeeded)
         {
-            ShowMessage("Remise en service terminée. Relancez les applications ouvertes sur le N9, puis vérifiez « État du téléphone ».", StatusTone.Success);
+            ShowMessage("Remise en service terminée. Relancez les applications ouvertes sur le N9.", StatusTone.Success);
             Journal.Add(StatusTone.Success, "Remise en service complète : terminée", $"{done} étape(s) réalisée(s).");
             return;
         }

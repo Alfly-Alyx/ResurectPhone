@@ -16,7 +16,7 @@ public sealed class N9UndoPageViewModel : N9PageViewModel
     private BackupItem? _selected;
 
     public N9UndoPageViewModel(N9Session session, IUserPrompts prompts, ActivityJournal journal)
-        : base("Revenir en arrière", "Chaque modification garde une sauvegarde. Choisissez celle à remettre sur le téléphone.",
+        : base("Revenir en arrière", string.Empty,
             session, prompts, journal)
     {
         RefreshCommand = new AsyncRelayCommand(LoadAsync, () => CanAct);
@@ -83,7 +83,8 @@ public sealed class N9UndoPageViewModel : N9PageViewModel
                 Backups.Add(new BackupItem(backup, TitleOf(backup.FeatureId)));
             Selected = Backups.FirstOrDefault();
             OnPropertyChanged(nameof(IsEmpty));
-            ShowMessage(Backups.Count == 0 ? "Aucune sauvegarde de réglages pour ce téléphone." : $"{Backups.Count} sauvegarde(s) disponible(s).", StatusTone.Neutral);
+            if (Backups.Count == 0)
+                ShowMessage("Aucune sauvegarde de réglages pour ce téléphone.", StatusTone.Neutral);
         });
     }
 
@@ -113,6 +114,6 @@ public sealed class N9UndoPageViewModel : N9PageViewModel
         if (!restored)
             return;
         await LoadAsync();
-        ShowMessage(result + " L’état d’avant est remis sur le téléphone.", StatusTone.Success);
+        ShowMessage(result!, StatusTone.Success);
     }
 }

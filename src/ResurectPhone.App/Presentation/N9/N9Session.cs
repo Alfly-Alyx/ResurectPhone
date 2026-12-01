@@ -280,7 +280,7 @@ public sealed class N9Session : ObservableObject
                 catch (N9AuthenticationRequiredException exception) when (automatic)
                 {
                     SetStatus(N9LinkState.KeyRefused, "Nouvel appairage nécessaire",
-                        "Le téléphone ne reconnaît plus ce PC (" + exception.Message + "). Rien n’a été modifié. " +
+                        "Le téléphone ne reconnaît plus ce PC (" + exception.Message + "). " +
                         "Cliquez sur « Autoriser à nouveau » si c’est bien votre N9.");
                     return;
                 }
@@ -316,7 +316,7 @@ public sealed class N9Session : ObservableObject
                 PhoneName(details) + (viaWifi ? " connecté par Wi-Fi" : " connecté par câble"),
                 viaWifi
                     ? "Vous pouvez consulter le téléphone. Les réparations demandent le câble USB."
-                    : "Tout est prêt. " + ShortSystem(details) + "Rien ne sera modifié sans votre accord.");
+                    : string.Empty);
             if (!automatic)
                 _journal.Add(StatusTone.Success, "Nokia N9 connecté", DescribeN9(details));
         }
@@ -440,7 +440,7 @@ public sealed class N9Session : ObservableObject
     private void ShowN9PairingInvitation()
     {
         SetStatus(N9LinkState.NeedsAuthorisation, "Nokia N9 détecté",
-            "Rien n’a été modifié sur le téléphone. Cliquez sur « Autoriser ce PC » : ResurectPhone vous montrera d’abord ce qui va changer.");
+            "Cliquez sur « Autoriser ce PC » pour continuer.");
     }
 
     private void ShowN9SetupInstructions()
@@ -558,11 +558,6 @@ public sealed class N9Session : ObservableObject
         : details.ProductName.StartsWith("Nokia", StringComparison.OrdinalIgnoreCase) ? details.ProductName
         : "Nokia " + details.ProductName;
 
-    private static string ShortSystem(N9DeviceDetails details)
-    {
-        var system = (details.SystemName + " " + details.SystemVersion).Trim();
-        return system.Length == 0 ? string.Empty : system + ". ";
-    }
 
     public static string DescribeN9(N9DeviceDetails details)
     {

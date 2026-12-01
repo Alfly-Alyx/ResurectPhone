@@ -115,8 +115,6 @@
                 </Border>
 
                 <TextBlock Text="En préparation" Style="{DynamicResource SectionTitle}" />
-                <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,10"
-                           Text="Ces fonctions ne sont pas encore disponibles. ResurectPhone les proposera uniquement sur les appareils compatibles." />
                 <ItemsControl ItemsSource="{Binding Planned}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>

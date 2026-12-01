@@ -35,8 +35,6 @@
                             <Button Content="Connexion manuelle" Command="{Binding ManualCommand}" Margin="0,0,8,8" />
                             <Button Content="Déconnecter" Command="{Binding DisconnectCommand}" Margin="0,0,8,8" />
                         </WrapPanel>
-                        <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0"
-                                   Text="La reconnexion forcée continue de fonctionner sur le N9 quand ResurectPhone est fermé, et respecte le mode avion. Les réglages demandent le câble USB." />
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -61,9 +59,7 @@
                 <Border Style="{DynamicResource Card}" Padding="20,16" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="Connexion sans mot de passe par le câble USB" FontWeight="SemiBold" FontSize="15" />
-                        <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,10"
-                                   Text="Facultatif. Permet de se connecter au N9 sans ouvrir SDK Connectivity. Le Wi-Fi n’en profite jamais : par le réseau, une autorisation par clé reste obligatoire." />
-                        <ContentControl Style="{StaticResource Pill}" Tag="{Binding PasswordlessTone}" Content="{Binding PasswordlessText}" Margin="0,0,0,12" />
+                        <ContentControl Style="{StaticResource Pill}" Tag="{Binding PasswordlessTone}" Content="{Binding PasswordlessText}" Margin="0,8,0,12" />
                         <WrapPanel>
                             <Button Content="Préparer l’accès USB…" Command="{Binding Session.PrepareN9UsbCommand}" Margin="0,0,8,8" />
                             <Button Content="Désactiver…" Command="{Binding DisablePasswordlessCommand}" Margin="0,0,8,8" />
@@ -71,12 +67,6 @@
                                     Visibility="{Binding IsEnabled, RelativeSource={RelativeSource Self}, Converter={StaticResource VisibleWhen}}" />
                         </WrapPanel>
                     </StackPanel>
-                </Border>
-
-                <Border Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                        CornerRadius="6" Padding="14,10">
-                    <TextBlock TextWrapping="Wrap" FontSize="12"
-                               Text="Mot de passe administrateur : ResurectPhone essaie d’abord celui d’origine de Nokia (« rootme »), puis vous demande le vôtre si vous l’avez changé. Les opérations administrateur ne passent que par le câble USB." />
                 </Border>
             </StackPanel>
         </ScrollViewer>
@@ -117,7 +107,7 @@
                     <StackPanel>
                         <TextBlock Text="Applications sauvegardées sur ce PC" FontWeight="SemiBold" FontSize="15" />
                         <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,10"
-                                   Text="Les applications sauvegardées ou supprimées sont rangées dans Documents\ResurectPhone\N9\Backups. Réinstallez-les depuis l’écran « Applications »." />
+                                   Text="Documents\ResurectPhone\N9\Backups" />
                         <Button Content="Ouvrir le dossier" Command="{Binding OpenApplicationBackupsCommand}" HorizontalAlignment="Left" />
                     </StackPanel>
                 </Border>

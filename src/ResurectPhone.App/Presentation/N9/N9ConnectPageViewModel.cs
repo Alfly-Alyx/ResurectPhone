@@ -17,7 +17,7 @@ public sealed record WizardStep(int Number, string Title, string Text, StepState
 public sealed class N9ConnectPageViewModel : N9PageViewModel
 {
     public N9ConnectPageViewModel(N9Session session, IUserPrompts prompts, ActivityJournal journal)
-        : base("Brancher le téléphone", "Quatre étapes pour que ce PC puisse lire et réparer votre Nokia N9.", session, prompts, journal)
+        : base("Brancher le téléphone", string.Empty, session, prompts, journal)
     {
         session.PropertyChanged += (_, _) => OnPropertyChanged(nameof(Steps));
     }

@@ -179,7 +179,6 @@ public sealed class N9FunctionPageViewModel : N9PageViewModel
             var report = await service.DiagnoseAsync(DiagnosisId);
             Diagnosis = report.Summary;
             Details = report.Detail;
-            ShowMessage("Vérification terminée. Rien n’a été modifié sur le téléphone.", StatusTone.Success);
         });
         await ReloadBackupsAsync();
     }
@@ -192,10 +191,7 @@ public sealed class N9FunctionPageViewModel : N9PageViewModel
             ? Function.ActionLabel + " : " + SelectedChoice?.Title
             : Function.ActionLabel;
         if (!Prompts.ConfirmChange(Function.ToChangeSummary(Function.ActionLabel) with { Title = title }))
-        {
-            ShowMessage("Opération annulée. Rien n’a été modifié sur le téléphone.", StatusTone.Neutral);
             return;
-        }
 
         using var password = new AdministratorPasswordScope(Prompts);
         var progress = new Progress<N9OperationProgress>(step =>
@@ -242,7 +238,7 @@ public sealed class N9FunctionPageViewModel : N9PageViewModel
         OnPropertyChanged(nameof(CanCancel));
         CancelCommand.RaiseCanExecuteChanged();
         if (!succeeded && password.WasCancelled)
-            ShowMessage("Opération annulée : le mot de passe administrateur n’a pas été saisi. Rien n’a été modifié.", StatusTone.Neutral);
+            ShowMessage("Opération annulée : mot de passe administrateur non saisi.", StatusTone.Neutral);
         await ReloadBackupsAsync();
     }
 

@@ -149,7 +149,8 @@
                         <StackPanel Grid.Column="1" Margin="0,0,16,0">
                             <TextBlock Text="{Binding N9.ConnectionTitle}" FontWeight="SemiBold"
                                        Foreground="{Binding N9.Tone, Converter={StaticResource Tone}, ConverterParameter=fg}" />
-                            <TextBlock Text="{Binding N9.ConnectionDetail}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding N9.ConnectionDetail}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                       Visibility="{Binding N9.ConnectionDetail, Converter={StaticResource VisibleWhen}}" />
                         </StackPanel>
                         <Button Grid.Column="2" Content="{Binding N9.PrimaryActionText}" Command="{Binding N9.ConnectN9Command}"
                                 Style="{DynamicResource PrimaryButton}" VerticalAlignment="Center"
