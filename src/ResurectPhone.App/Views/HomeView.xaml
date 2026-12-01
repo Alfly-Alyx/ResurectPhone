@@ -45,8 +45,20 @@
                             <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
                                        Text="Rétablir Internet, une boutique d’applications, le GPS et Cartes. Guidé pas à pas, avec retour arrière." />
                         </StackPanel>
-                        <ContentControl Grid.Column="2" Style="{StaticResource Pill}" Tag="{x:Static p:StatusTone.Success}"
-                                        Content="Réparations disponibles" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        <ContentControl Grid.Column="2" VerticalAlignment="Center" Margin="12,0,0,0">
+                            <ContentControl.Style>
+                                <Style TargetType="ContentControl" BasedOn="{StaticResource Pill}">
+                                    <Setter Property="Tag" Value="{x:Static p:StatusTone.Success}" />
+                                    <Setter Property="Content" Value="Réparations disponibles" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding N9.IsDetectedOnUsb}" Value="True">
+                                            <Setter Property="Tag" Value="{x:Static p:StatusTone.Working}" />
+                                            <Setter Property="Content" Value="Branché : cliquez pour commencer" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentControl.Style>
+                        </ContentControl>
                     </Grid>
                 </Button>
 

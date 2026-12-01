@@ -21,7 +21,7 @@ applications visibles comme `twitter-qml`.
 
 Si la suppression normale est refusée et qu’une simulation APT confirme
 un blocage de dépendances impliquant ce paquet, une seconde action peut être
-proposée dans le mode Expert, avec un avertissement et une confirmation
+proposée dans « Autres opérations » de l’écran Applications, avec un avertissement et une confirmation
 distincts. La commande de repli validée est
 `dpkg --force-depends --remove <paquet>`.
 

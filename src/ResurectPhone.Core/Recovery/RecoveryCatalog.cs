@@ -140,7 +140,7 @@ public static class RecoveryCatalog
             "n9.cleanup",
             RecoveryArea.Cleanup,
             "Applications devenues inutilisables",
-            "Repérer les applications dépendant de services disparus, les sauvegarder, puis proposer une suppression normale ou forcée en mode expert sans toucher aux paquets essentiels.",
+            "Repérer les applications dépendant de services disparus, les sauvegarder, puis proposer une suppression normale ou forcée, après confirmation, sans toucher aux paquets essentiels.",
             N9,
             RecoveryRisk.ReversibleChange,
             RecoveryAvailability.Planned,

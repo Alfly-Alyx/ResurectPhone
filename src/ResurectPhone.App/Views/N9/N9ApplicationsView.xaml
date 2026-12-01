@@ -52,10 +52,9 @@
                     <Button Content="Réinstaller une sauvegarde…" Command="{Binding RestoreCommand}" Margin="0,0,8,8" />
                     <Button Content="Dossier des sauvegardes" Command="{Binding OpenBackupsCommand}" Margin="0,0,8,8" />
                 </WrapPanel>
-                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,4,0,0"
-                        Visibility="{Binding IsExpert, Converter={StaticResource VisibleWhen}}">
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,4,0,0">
                     <StackPanel>
-                        <TextBlock Text="Mode expert" Style="{StaticResource Label}" />
+                        <TextBlock Text="Autres opérations" Style="{StaticResource Label}" />
                         <WrapPanel>
                             <Button Content="Installer un paquet .deb…" Command="{Binding InstallCommand}" Margin="0,0,8,8" />
                             <Button Content="Supprimer en ignorant les dépendances…" Command="{Binding ForceRemoveCommand}" Margin="0,0,8,8" />

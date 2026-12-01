@@ -127,10 +127,7 @@
                 </ListBox.ItemTemplate>
             </ListBox>
 
-            <Button Grid.Row="3" Content="{Binding ExpertButtonText}" Command="{Binding ToggleExpertCommand}" Margin="16,8,16,16"
-                    HorizontalAlignment="Stretch"
-                    ToolTip="Affiche les fonctions techniques : noyau, outils développeur, paquets .deb, suppression forcée."
-                    Visibility="{Binding IsN9Family, Converter={StaticResource VisibleWhen}}" />
+
         </Grid>
 
         <!-- Screen -->

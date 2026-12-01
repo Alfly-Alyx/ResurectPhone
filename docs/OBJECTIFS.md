@@ -26,7 +26,7 @@ flashage.
 - Remettre en service le GPS, Cartes et Drive, et neutraliser les demandes du
   compte Nokia disparu.
 - Gérer les réseaux Wi-Fi enregistrés.
-- Installer à la demande les outils développeur, dans un mode expert.
+- Installer à la demande les outils développeur.
 - Débrider le N9 pour qu’AndroLink puisse l’utiliser sans le SDK (voir les
   règles).
 - Flasher le noyau (par exemple kernel-plus) et la ROM complète, avec
@@ -75,8 +75,10 @@ flashage.
    des données peuvent être perdues.
 5. **Une interface claire pour un non-expert.** Elle guide pas à pas et
    montre l’état du téléphone en mots simples. Elle propose un parcours de
-   remise en service complète, et range les fonctions techniques dans un mode
-   expert. Avant chaque action, elle indique son risque et comment revenir en
+   remise en service complète. Toutes les fonctions restent visibles, sans
+   mode expert séparé (décision d’Alyx du 1er décembre 2026) : les fonctions
+   techniques sont rangées dans leur propre rubrique. Au lancement, le
+   logiciel s’ouvre sur l’accueil. Avant chaque action, elle indique son risque et comment revenir en
    arrière.
 6. **Toujours pouvoir revenir en arrière.** Toute modification garde une
    sauvegarde, accessible même après la fermeture du logiciel. Le logiciel

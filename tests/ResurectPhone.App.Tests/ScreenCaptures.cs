@@ -72,10 +72,10 @@ public sealed class ScreenCaptures
         }
 
         Save("01-accueil");
-        shell.OpenFamily(PhoneFamily.NokiaN9);
-        Save("02-n9-non-branche");
         discovery.N9Plugged = true;
         session.AutoDiscoverN9Async().GetAwaiter().GetResult();
+        Save("02-accueil-n9-branche");
+        shell.OpenFamily(PhoneFamily.NokiaN9);
         Save("03-n9-a-autoriser");
         phone.HasPairing = true;
         session.ConnectN9Command.Execute(null);
@@ -98,9 +98,8 @@ public sealed class ScreenCaptures
         Open("Réseaux Wi-Fi", "11-wifi");
         Open("Accès et sécurité", "12-acces");
         Open("Revenir en arrière", "13-retour-arriere");
-        shell.IsExpertMode = true;
-        Open(N9Functions.Kernel.Title, "14-noyau-expert");
-        Open(N9Functions.DeveloperTools.Title, "15-outils-expert");
+        Open(N9Functions.Kernel.Title, "14-noyau");
+        Open(N9Functions.DeveloperTools.Title, "15-outils");
         Open("Journal", "16-journal");
         shell.OpenFamily(PhoneFamily.Android);
         Pump();

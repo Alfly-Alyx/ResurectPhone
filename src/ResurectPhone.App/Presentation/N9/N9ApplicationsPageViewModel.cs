@@ -7,7 +7,6 @@ namespace ResurectPhone.App.Presentation.N9;
 /// <summary>"Applications": save, remove, reinstall and install applications, each with a backup first.</summary>
 public sealed class N9ApplicationsPageViewModel : N9PageViewModel
 {
-    private readonly Func<bool> _isExpert;
     private IReadOnlyList<N9Application> _all = [];
     private string _filter = string.Empty;
     private N9Application? _selected;
@@ -15,11 +14,10 @@ public sealed class N9ApplicationsPageViewModel : N9PageViewModel
     private bool _canForceRemoval;
     private string? _lastBackup;
 
-    public N9ApplicationsPageViewModel(N9Session session, IUserPrompts prompts, ActivityJournal journal, Func<bool> isExpert)
+    public N9ApplicationsPageViewModel(N9Session session, IUserPrompts prompts, ActivityJournal journal)
         : base("Applications", "Sauvegarder, retirer ou réinstaller une application. Une sauvegarde précède toujours la suppression.",
             session, prompts, journal)
     {
-        _isExpert = isExpert;
         RefreshCommand = new AsyncRelayCommand(LoadAsync, () => CanAct);
         BackupCommand = new AsyncRelayCommand(BackupAsync, () => CanChange && Selected is not null);
         RemoveCommand = new AsyncRelayCommand(() => RemoveAsync(false), () => CanChange && Selected is not null && Selected.RemovalBlock is null);
@@ -38,7 +36,6 @@ public sealed class N9ApplicationsPageViewModel : N9PageViewModel
     public AsyncRelayCommand InstallCommand { get; }
     public RelayCommand OpenBackupsCommand { get; }
 
-    public bool IsExpert => _isExpert();
     public string CountText => _all.Count == 0 ? string.Empty : $"{Applications.Count} application(s) sur {_all.Count}";
 
     public string Filter
@@ -85,15 +82,8 @@ public sealed class N9ApplicationsPageViewModel : N9PageViewModel
         }
     }
 
-    public void RefreshExpertMode()
-    {
-        OnPropertyChanged(nameof(IsExpert));
-        RaiseCommandStates();
-    }
-
     public override async Task OnShownAsync()
     {
-        OnPropertyChanged(nameof(IsExpert));
         if (Session.IsReady && _all.Count == 0 && !IsBusy)
             await LoadAsync();
     }
@@ -179,11 +169,11 @@ public sealed class N9ApplicationsPageViewModel : N9PageViewModel
         N9MaintenanceReport? preview = null;
         if (!await RunAsync("Simulation de la suppression…", async () => preview = await service.PreviewRemovalAsync(app.Metadata.Package)))
             return;
-        CanForceRemoval = IsExpert && preview!.CanForceRemoval && app.RemovalBlock is null;
+        CanForceRemoval = preview!.CanForceRemoval && app.RemovalBlock is null;
         if (!force && !preview!.CanApply)
         {
             ShowMessage("Suppression impossible sans risque : " + preview.Summary + "\n" + preview.Detail +
-                (CanForceRemoval ? "\n\nEn mode expert, « Supprimer en ignorant les dépendances » reste possible." : string.Empty),
+                (CanForceRemoval ? "\n\n« Supprimer en ignorant les dépendances » reste possible, avec un risque élevé pour les applications qui en dépendent." : string.Empty),
                 StatusTone.Attention);
             return;
         }

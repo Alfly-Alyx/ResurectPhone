@@ -27,33 +27,27 @@ public sealed class ShellTests
     }
 
     [Fact]
-    public async Task PluggingAN9OpensItsScreensWithoutChangingIt()
+    public async Task PluggingAN9KeepsTheHomeScreenAndChangesNothing()
     {
         var (shell, phone) = Create();
 
         await shell.AutoDiscoverAsync();
 
-        Assert.True(shell.IsN9Family);
-        Assert.IsType<N9ConnectPageViewModel>(shell.CurrentPage);
+        Assert.IsType<HomePageViewModel>(shell.CurrentPage);
+        Assert.False(shell.HasFamily);
+        Assert.True(shell.N9.IsDetectedOnUsb);
         Assert.Empty(phone.Writes);
     }
 
     [Fact]
-    public void ExpertScreensAppearOnlyInExpertMode()
+    public void EveryN9ScreenIsVisibleWithoutASeparateMode()
     {
         var (shell, _) = Create();
         shell.OpenFamily(PhoneFamily.NokiaN9);
 
-        Assert.DoesNotContain(shell.NavItems, item => item.IsExpert);
-        Assert.DoesNotContain(shell.NavItems, item => item.IsHeader && item.Title == "Mode expert");
-
-        shell.IsExpertMode = true;
-        Assert.Contains(shell.NavItems, item => item.Title == N9Functions.Kernel.Title);
-
-        shell.SelectedItem = shell.NavItems.Single(item => item.Title == N9Functions.Kernel.Title);
-        shell.IsExpertMode = false;
-        Assert.True(shell.IsN9Family);
-        Assert.IsType<N9ConnectPageViewModel>(shell.CurrentPage);
+        foreach (var function in N9Functions.Repairs.Concat(N9Functions.SystemFunctions))
+            Assert.Contains(shell.NavItems, item => item.Title == function.Title);
+        Assert.Contains(shell.NavItems, item => item.Title == "Applications");
     }
 
     [Fact]
@@ -85,7 +79,7 @@ public sealed class ShellTests
     [Fact]
     public void EveryRepairDescribesItsRiskAndWayBack()
     {
-        foreach (var function in N9Functions.Repairs.Concat(N9Functions.ExpertFunctions))
+        foreach (var function in N9Functions.Repairs.Concat(N9Functions.SystemFunctions))
         {
             Assert.NotEmpty(function.Changes);
             Assert.False(string.IsNullOrWhiteSpace(function.RiskText), function.Id);

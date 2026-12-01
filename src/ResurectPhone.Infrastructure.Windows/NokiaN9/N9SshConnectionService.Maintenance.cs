@@ -299,7 +299,7 @@ public sealed partial class N9SshConnectionService
                 var simulation = await RunMaintenanceScriptAsync(client,
                     (forceDependencies ? "apt-get -s remove " : "dpkg --no-act --remove ") + Quote(packageId), null, cancellationToken);
                 if (forceDependencies && !IsDependencyRemovalBlock(simulation.Status, simulation.Output, packageId))
-                    throw new N9ConnectionException("Le mode expert est réservé à un blocage de dépendances confirmé par la simulation APT.");
+                    throw new N9ConnectionException("La suppression en ignorant les dépendances est réservée à un blocage confirmé par la simulation APT.");
                 if (!forceDependencies && simulation.Status != 0)
                     throw new N9ConnectionException("La suppression normale rencontre un blocage.\n" + LimitOutput(simulation.Output));
                 return await WithAdministratorAsync(client, administratorPassword, async password =>
@@ -314,7 +314,7 @@ public sealed partial class N9SshConnectionService
                     var check = await RunMaintenanceScriptAsync(client, "dpkg-query -W -f='${Status}\\n' " + Quote(packageId), null, cancellationToken);
                     if (check.Output.Contains("install ok installed", StringComparison.Ordinal)) throw new N9ConnectionException("Le paquet est encore installé.");
                     return new N9MaintenanceReport("Application supprimée", packageId + "\n" + LimitOutput(result.Output) +
-                        (forceDependencies ? "\nMode expert : l’état des dépendances doit être vérifié." : ""));
+                        (forceDependencies ? "\nSuppression en ignorant les dépendances : vérifiez les applications qui en dépendaient." : ""));
                 }, cancellationToken);
             }, cancellationToken);
         }

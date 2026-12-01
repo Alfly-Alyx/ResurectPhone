@@ -7,7 +7,7 @@ ResurectPhone est un laboratoire autonome de remise en service de téléphones. 
 - détection générique d’un téléphone connecté, sans inventer son identité ;
 - détection automatique du Nokia N9 en lecture seule ; l’appairage et la préparation USB ne partent que d’un clic de l’utilisateur, après un récapitulatif de ce qui change ;
 - connexion au N9 par Wi-Fi avec réutilisation de la clé et vérification de son identité, en consultation : les opérations administrateur passent uniquement par le câble USB ;
-- interface pour non-experts, un écran par tâche : brancher le téléphone en quatre étapes, état du téléphone, remise en service complète, une réparation par écran, applications, Wi-Fi, accès et sécurité, retour arrière, journal ; fonctions techniques en mode expert (voir [docs/interface.md](docs/interface.md)) ;
+- interface pour non-experts, un écran par tâche : brancher le téléphone en quatre étapes, état du téléphone, remise en service complète, une réparation par écran, applications, Wi-Fi, accès et sécurité, retour arrière, journal , rubrique Système pour le noyau et les outils développeur ; ouverture toujours sur l’accueil (voir [docs/interface.md](docs/interface.md)) ;
 - écrans Réseaux Wi-Fi (profils enregistrés, connexion, reconnexion forcée autonome) et Accès et sécurité (accès sans mot de passe limité à l’USB, désactivation) ;
 - lecture réelle et sans modification du modèle, d’Harmattan/PR1.3, du code produit et du noyau ;
 - empreinte SSH épinglée et clé privée d’appairage protégée par le compte Windows ;
