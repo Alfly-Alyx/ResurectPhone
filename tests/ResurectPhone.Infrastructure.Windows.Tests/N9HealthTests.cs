@@ -39,3 +39,29 @@ public sealed class N9HideApplicationsScriptTests
         Assert.Contains("'twitter-qml'", script, StringComparison.Ordinal);
     }
 }
+
+public sealed class N9CellularParsingTests
+{
+    [Fact]
+    public void AMissingSimIsReported()
+    {
+        var state = N9SshConnectionService.ParseCellular(
+            "@sim\nmethod return sender=:1.2\n   string \"NoSIM\"\n@registration\n   variant       string \"Offline\"\n@operator\n   variant       string \"\"\n@signal\n   variant       int32 0\n@technology\n   variant       string \"Unknown\"\n");
+
+        Assert.False(state.HasSim);
+        Assert.Equal("Offline", state.Registration);
+        Assert.Equal(string.Empty, state.OperatorName);
+    }
+
+    [Fact]
+    public void ARegisteredSimIsReported()
+    {
+        var state = N9SshConnectionService.ParseCellular(
+            "@sim\n string \"Ok\"\n@registration\n variant string \"Home\"\n@operator\n variant string \"Orange F\"\n@signal\n variant int32 74\n@technology\n variant string \"UMTS\"\n");
+
+        Assert.True(state.SimReady);
+        Assert.True(state.IsRegistered);
+        Assert.Equal("Orange F", state.OperatorName);
+        Assert.Equal(74, state.SignalPercent);
+    }
+}
