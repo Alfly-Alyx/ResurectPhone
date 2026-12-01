@@ -127,9 +127,9 @@ internal sealed class FakeN9Connection : IN9ConnectionService, IN9MaintenanceSer
         Reads.Add("Diagnose:" + featureId);
         return Task.FromResult(featureId switch
         {
-            "n9.internet" => new N9MaintenanceReport("Correctif TLS non enregistré", "Aucune installation TLS ResurectPhone enregistrée."),
-            "n9.dependencies" => new N9MaintenanceReport("Dépendances en bon état", "apt-get check : OK"),
-            "n9.gps" => new N9MaintenanceReport("Diagnostic GPS et cartes", "PrimarySuplServer=supl.google.com"),
+            "n9.internet" => new N9MaintenanceReport("Correctif TLS non enregistré", "Aucune installation TLS ResurectPhone enregistrée.", Health: N9Health.NeedsRepair),
+            "n9.dependencies" => new N9MaintenanceReport("Dépendances en bon état", "apt-get check : OK", Health: N9Health.Ok),
+            "n9.gps" => new N9MaintenanceReport("Assistance GPS en service", "PrimarySuplServer=supl.google.com", Health: N9Health.Ok),
             _ => new N9MaintenanceReport("Diagnostic " + featureId, "Détail", CanApply: true)
         });
     }

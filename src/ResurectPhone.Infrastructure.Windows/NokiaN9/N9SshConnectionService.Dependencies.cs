@@ -104,7 +104,8 @@ public sealed partial class N9SshConnectionService
         return new N9MaintenanceReport(plan.Ready ? "Réparation ciblée disponible" : plan.Healthy ? "Dépendances en bon état" : "Dépendances à examiner",
             (plan.Ready ? "Les applications Nokia manquantes seront réinstallées dans leurs versions compatibles avec Harmattan : " +
                 string.Join(", ", plan.Packages) + ". Le paquet système est conservé. Les services Facebook/Twitter eux-mêmes ne sont pas rétablis.\n\n" : "") +
-            LimitOutput(plan.Output), plan.Ready, "Réparer les dépendances Nokia");
+            LimitOutput(plan.Output), plan.Ready, "Réparer les dépendances Nokia",
+            Health: plan.Healthy ? N9Health.Ok : N9Health.NeedsRepair);
     }
 
     private static async Task<N9MaintenanceReport> RepairDependenciesAsync(SshClient client, byte[] password,

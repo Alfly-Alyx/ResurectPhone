@@ -13,7 +13,7 @@ public sealed partial class N9SshConnectionService
         if (featureId == "n9.internet")
         {
             var installed = await InspectTlsAsync(cancellationToken);
-            if (installed.BackupPath is not null) return installed;
+            if (installed.BackupPath is not null) return installed with { Health = N9Health.Ok };
         }
         if (featureId is "device.identity" or "n9.firmware")
         {
@@ -42,22 +42,32 @@ public sealed partial class N9SshConnectionService
                 var sources = await RunMaintenanceScriptAsync(client,
                     "for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list; do test -f \"$f\" && grep -hE \"^[[:space:]]*deb[[:space:]]\" \"$f\"; done\nexit 0", null, cancellationToken);
                 var redacted = Regex.Replace(sources.Output, @"://[^/\s@]+@", "://[identifiants]@");
-                return new N9MaintenanceReport(probes.All(probe => probe.Available) ? "Miroirs Harmattan et SDK accessibles" : "Miroirs incomplets ou indisponibles",
+                var managed = await RunMaintenanceScriptAsync(client, "test -s /etc/apt/sources.list.d/resurectphone.list", null, cancellationToken);
+                var inPlace = managed.Status == 0;
+                return new N9MaintenanceReport(inPlace ? "Sources de téléchargement ResurectPhone en place"
+                        : probes.All(probe => probe.Available) ? "Sources d’origine Nokia : à réparer" : "Miroirs incomplets ou indisponibles",
                     "Sources du téléphone :\n" + redacted + "\nContrôle depuis le PC :\n" + string.Join('\n', probes.Select(probe => probe.Detail)) +
                     "\nLes téléchargements passent par le PC et le câble USB, avec contrôle HTTPS. Les sources ResurectPhone sont sauvegardées avant modification. Les anciennes adresses connues de N9 RepoMirror sont désactivées avec sauvegarde. Les autres dépôts sont conservés et exclus de cette actualisation. Aucun paquet système n’est mis à niveau automatiquement.",
-                    probes.All(probe => probe.Available), "Réparer les dépôts et actualiser");
+                    probes.All(probe => probe.Available), "Réparer les dépôts et actualiser",
+                    Health: inPlace ? N9Health.Ok : N9Health.NeedsRepair);
             }, cancellationToken);
         }
         if (featureId == "n9.alternative-stores")
             return await WithMaintenanceClientAsync(async (client, _) =>
             {
                 var dependency = await RunMaintenanceScriptAsync(client, "command -v aegis-dpkg >/dev/null && test \"$(dpkg-query -W -f='${Status}' hack-installer 2>/dev/null)\" = 'install ok installed'", null, cancellationToken);
-                return new N9MaintenanceReport("MeeShop GUI 0.8 — juillet 2026",
+                var stores = await RunMaintenanceScriptAsync(client, "dpkg-query -W -f='${Package} ${Version} ${Status}\\n' meeshop warehouse 2>/dev/null; exit 0", null, cancellationToken);
+                var installedStores = stores.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Where(line => line.EndsWith("install ok installed", StringComparison.Ordinal))
+                    .Select(line => line.Split(' ')[0] == "meeshop" ? "MeeShop " + line.Split(' ')[1] : "Warehouse " + line.Split(' ')[1])
+                    .ToArray();
+                return new N9MaintenanceReport(installedStores.Length > 0 ? "Installé sur le N9 : " + string.Join(", ", installedStores) : "Aucune boutique installée sur le N9",
                     "Boutique OpenRepos : navigation, installation, suppression et mise à jour des applications. Son auteur annonce un fonctionnement sans correctif TLS système. La recherche OpenRepos reste incomplète.\n" +
                     "Le paquet officiel est téléchargé par le PC et son empreinte vérifiée avant installation. MeeShop GUI remplace l’ancien MeeShop CLI (même identifiant de paquet).\n" +
                     (dependency.Status == 0 ? "La dépendance hack-installer est présente.\n" : "La dépendance hack-installer manque ; installez son paquet officiel avant MeeShop GUI.\n") +
                     "Warehouse 0.1.9 est également proposé dans la liste. Son installation prépare le correctif TLS 1.2 automatiquement. MeeShop CLI 0.2.0 (2023) est archivé et remplace la GUI.\n" +
-                    "Source : https://openrepos.net/content/iarchep/meeshop-gui", dependency.Status == 0, "Installer MeeShop GUI");
+                    "Source : https://openrepos.net/content/iarchep/meeshop-gui", dependency.Status == 0, "Installer MeeShop GUI",
+                    Health: installedStores.Length > 0 ? N9Health.Ok : N9Health.NeedsRepair);
             }, cancellationToken);
         return await WithMaintenanceClientAsync(async (client, _) =>
         {
@@ -86,16 +96,26 @@ public sealed partial class N9SshConnectionService
                 "n9.internet" => new("TLS 1.2 pour Harmattan PR1.3", LimitOutput(diagnosis.Output) + "\n\nHeure UTC du PC : " + DateTimeOffset.UtcNow.ToString("u", CultureInfo.InvariantCulture) +
                     "\nLe correctif WunderWungiel 0.0.2 ajoute TLS 1.2 à Qt et libcurl, et actualise les certificats. Les 16 paquets du correctif et les paquets Nokia de retour arrière sont téléchargés et vérifiés sur le PC avant installation.\n" +
                     "Les versions installées et l’espace libre sont contrôlés. Une installation SSL communautaire préexistante bloque l’opération. Les applications doivent être relancées après installation. OpenSSL 1.0.2u reste ancien ; les sites exigeant TLS 1.3 ou un navigateur récent peuvent rester incompatibles.\n" +
-                    "Source : https://wunderwungiel.pl/MeeGo/content/?id=4", true, "Installer TLS 1.2 et les certificats"),
-                "n9.gps" => new("Diagnostic GPS et cartes", LimitOutput(diagnosis.Output) +
-                    "\nLe correctif sauvegarde les réglages, remplace supl.nokia.com par supl.google.com et supprime les demandes de compte de Cartes/Drive. Un test GPS en extérieur et la présence de cartes locales restent nécessaires.", true, "Préparer GPS, Cartes et Drive"),
-                "n9.account" => new("Demandes de compte Nokia", LimitOutput(diagnosis.Output) +
-                    "\nLe correctif concerne les demandes de connexion dans Cartes et Drive. Il ne supprime aucun compte personnel et ne recrée pas les services Nokia distants.", true, "Désactiver la demande dans Cartes/Drive"),
+                    "Source : https://wunderwungiel.pl/MeeGo/content/?id=4", true, "Installer TLS 1.2 et les certificats", Health: N9Health.NeedsRepair),
+                "n9.gps" => new(GpsInPlace(diagnosis.Output) ? "Assistance GPS en service (supl.google.com)" : "Assistance GPS sur le serveur Nokia fermé", LimitOutput(diagnosis.Output) +
+                    "\nLe correctif sauvegarde les réglages, remplace supl.nokia.com par supl.google.com et supprime les demandes de compte de Cartes/Drive. Un test GPS en extérieur et la présence de cartes locales restent nécessaires.", true, "Préparer GPS, Cartes et Drive",
+                    Health: GpsInPlace(diagnosis.Output) ? N9Health.Ok : N9Health.NeedsRepair),
+                "n9.account" => new(AccountPromptsDisabled(diagnosis.Output) ? "Demandes du compte Nokia désactivées" : "Cartes ou Drive demandent encore le compte Nokia", LimitOutput(diagnosis.Output) +
+                    "\nLe correctif concerne les demandes de connexion dans Cartes et Drive. Il ne supprime aucun compte personnel et ne recrée pas les services Nokia distants.", true, "Désactiver la demande dans Cartes/Drive",
+                    Health: AccountPromptsDisabled(diagnosis.Output) ? N9Health.Ok : N9Health.NeedsRepair),
                 _ => new("Nokia Store d’origine : service distant requis", LimitOutput(diagnosis.Output) +
                     "\nLe client installé ne suffit pas à rétablir la boutique Nokia. Aucun serveur compatible et vérifié n’est configuré. La remise en service de cette boutique reste bloquée. La fiche Boutiques alternatives permet d’essayer MeeShop.")
             };
         }, cancellationToken);
     }
+
+    internal static bool GpsInPlace(string output) =>
+        Regex.IsMatch(output, @"^PrimarySuplServer=supl\.google\.com\s*$", RegexOptions.Multiline | RegexOptions.CultureInvariant) &&
+        !output.Contains("supl.nokia.com", StringComparison.OrdinalIgnoreCase);
+
+    internal static bool AccountPromptsDisabled(string output) =>
+        Regex.IsMatch(output, @"^\s*isSsoEnabled\s*=\s*False\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) &&
+        Regex.IsMatch(output, @"^\s*ssoDone\s*=\s*True\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private async Task<N9MaintenanceReport> ApplyCoreAsync(string featureId, char[]? administratorPassword = null,
         CancellationToken cancellationToken = default)
