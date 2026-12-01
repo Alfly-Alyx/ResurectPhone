@@ -112,7 +112,12 @@ if [ "$scope" = disable ]; then
     # Drop our managed Match block (always appended last) and, only when we added
     # it, the global empty-password switch. Other administrator rules are kept.
     if [ "$configured" = 1 ]; then
-        awk '/^# ResurectPhone USB access v4$/ { exit } $0 != "PermitEmptyPasswords yes" { print }' \
+        # Also drop the "PermitRootLogin no" line written right after it by the preparation,
+        # so that each disable/enable cycle leaves sshd_config the same size.
+        awk '/^# ResurectPhone USB access v4$/ { exit }
+             $0 == "PermitEmptyPasswords yes" { dropped = NR; next }
+             dropped && NR == dropped + 1 && $0 == "PermitRootLogin no" { next }
+             { print }' \
             "$config" > "$backup/sshd_config.new"
     else
         cp -p "$config" "$backup/sshd_config.new"
@@ -151,7 +156,11 @@ fi
 if [ "$configured" = 0 ]; then
     {
         # OpenSSH 5.1 only accepts PermitEmptyPasswords in the global section.
-        printf '%s\n' 'PermitEmptyPasswords yes' 'PermitRootLogin no'
+        printf '%s\n' 'PermitEmptyPasswords yes'
+        # Root login stays refused; the line is added only when the file does not already say so.
+        # (sshd keeps the first value it reads, so only the first directive counts.)
+        [ "$(awk '$1 == "PermitRootLogin" { print $2; exit }' "$config")" = no ] ||
+            printf '%s\n' 'PermitRootLogin no'
         cat "$config"
         printf '\n%s\n' '# ResurectPhone USB access v4'
         printf '%s\n' 'Match User developer Address 192.168.2.0/24'
