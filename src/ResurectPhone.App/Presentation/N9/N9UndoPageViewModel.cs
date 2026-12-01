@@ -69,7 +69,12 @@ public sealed class N9UndoPageViewModel : N9PageViewModel
 
     private static string TitleOf(string featureId) =>
         N9Functions.Repairs.Concat(N9Functions.SystemFunctions).FirstOrDefault(function => function.Id == featureId)?.Title
-        ?? (featureId == "n9.networks" ? "Wi-Fi et accès" : featureId);
+        ?? featureId switch
+        {
+            "n9.networks" => "Wi-Fi et accès",
+            "n9.hide-apps" => "Applications retirées du menu",
+            _ => featureId
+        };
 
     private async Task LoadAsync()
     {

@@ -28,11 +28,12 @@
                         <TextBlock Text="Réseaux enregistrés sur le N9" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,8" />
                         <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding Selected}" DisplayMemberPath="DisplayName"
                                  MinHeight="90" MaxHeight="240" BorderBrush="{DynamicResource BorderBrush}" />
-                        <WrapPanel Margin="0,12,0,0">
-                            <Button Content="Se connecter" Command="{Binding ConnectCommand}" Style="{DynamicResource PrimaryButton}" Margin="0,0,8,8" />
-                            <Button Content="Connexion automatique" Command="{Binding AutomaticCommand}" Margin="0,0,8,8" />
-                            <Button Content="Reconnexion forcée" Command="{Binding ForceCommand}" Margin="0,0,8,8" />
-                            <Button Content="Connexion manuelle" Command="{Binding ManualCommand}" Margin="0,0,8,8" />
+                        <TextBlock Text="{Binding ReconnectText}" FontWeight="SemiBold" Margin="0,12,0,8"
+                                   Visibility="{Binding HasSelection, Converter={StaticResource VisibleWhen}}" />
+                        <WrapPanel>
+                            <Button Content="Activer la reconnexion automatique…" Command="{Binding ForceCommand}" Style="{DynamicResource PrimaryButton}" Margin="0,0,8,8" />
+                            <Button Content="Désactiver la reconnexion automatique…" Command="{Binding ManualCommand}" Margin="0,0,8,8" />
+                            <Button Content="Se connecter" Command="{Binding ConnectCommand}" Margin="0,0,8,8" />
                             <Button Content="Déconnecter" Command="{Binding DisconnectCommand}" Margin="0,0,8,8" />
                         </WrapPanel>
                     </StackPanel>

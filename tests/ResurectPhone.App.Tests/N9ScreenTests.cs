@@ -167,11 +167,62 @@ public sealed class N9ScreenTests
         await page.OnShownAsync();
         prompts.Accept = false;
 
-        page.ForceCommand.Execute(null);
+        // « Maison » already reconnects by itself: only the "off" switch is offered.
+        Assert.False(page.ForceCommand.CanExecute(null));
+        page.ManualCommand.Execute(null);
         page.ConnectCommand.Execute(null);
 
         Assert.Equal(2, prompts.Summaries.Count);
         Assert.Empty(phone.Writes);
+        Assert.Equal("Reconnexion automatique : activée", page.ReconnectText);
+    }
+
+    [Fact]
+    public async Task TurningOnAutomaticReconnectionUsesTheForcedMode()
+    {
+        var (session, phone, prompts, journal) = await ConnectedAsync();
+        var page = new N9WifiPageViewModel(session, prompts, journal);
+        await page.OnShownAsync();
+        page.Selected = page.Profiles.Single(profile => profile.Name == "Bureau");
+
+        page.ForceCommand.Execute(null);
+
+        Assert.Equal(["Wifi:wifi-2:True:True"], phone.Writes);
+    }
+
+    [Fact]
+    public async Task InstallingACatalogApplicationNeedsASummary()
+    {
+        var (session, phone, prompts, journal) = await ConnectedAsync();
+        var page = new N9AddAppsPageViewModel(session, prompts, journal);
+        await page.OnShownAsync();
+        var opera = page.Apps.Single(app => app.App.Id == "operamini");
+
+        prompts.Accept = false;
+        opera.InstallCommand.Execute(null);
+        Assert.Empty(phone.Writes);
+
+        prompts.Accept = true;
+        opera.InstallCommand.Execute(null);
+        Assert.Equal(["Catalog:operamini"], phone.Writes);
+        Assert.Equal(2, prompts.Summaries[^1].Changes.Count);
+    }
+
+    [Fact]
+    public async Task ClosedServiceAppsAreOnlyRemovedFromTheMenu()
+    {
+        var (session, phone, prompts, journal) = await ConnectedAsync();
+        var page = new N9AddAppsPageViewModel(session, prompts, journal);
+        await page.OnShownAsync();
+        var twitter = page.DeadApps.Single(app => app.App.Package == "twitter-qml");
+        Assert.True(twitter.CanHide);
+        Assert.False(page.DeadApps.Single(app => app.App.Package == "ovistoreclient").CanHide);
+
+        twitter.IsSelected = true;
+        page.HideCommand.Execute(null);
+
+        Assert.Equal(["Hide:twitter-qml"], phone.Writes);
+        Assert.Contains("Revenir en arrière", prompts.Summaries[^1].Rollback, StringComparison.Ordinal);
     }
 
     [Fact]

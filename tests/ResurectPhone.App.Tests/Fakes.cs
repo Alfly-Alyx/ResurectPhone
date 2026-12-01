@@ -20,8 +20,25 @@ internal sealed class FakeDiscovery : IPhoneDiscoveryService
 /// A N9 that records every write. Reads (connect with the saved key, details, diagnoses, lists)
 /// are not writes; everything that would change the phone is added to <see cref="Writes"/>.
 /// </summary>
-internal sealed class FakeN9Connection : IN9ConnectionService, IN9MaintenanceService, IN9NetworkService
+internal sealed class FakeN9Connection : IN9ConnectionService, IN9MaintenanceService, IN9NetworkService, IN9AppCatalogService
 {
+    public Task<IReadOnlyList<N9PackageState>> ReadPackageStatesAsync(IEnumerable<string> packages, CancellationToken cancellationToken = default)
+    {
+        Reads.Add("PackageStates");
+        return Task.FromResult<IReadOnlyList<N9PackageState>>(packages.Select(package => package switch
+        {
+            "facebookqml" => new N9PackageState(package, "1.3.2+0m8", true),
+            "twitter-qml" => new N9PackageState(package, "1.3.50+0m8", true),
+            _ => new N9PackageState(package, null, false)
+        }).ToArray());
+    }
+
+    public Task<N9MaintenanceReport> InstallCatalogAppAsync(string appId, IProgress<N9OperationProgress>? progress = null,
+        char[]? administratorPassword = null, CancellationToken cancellationToken = default) => Write("Catalog:" + appId, administratorPassword, "Installé");
+
+    public Task<N9MaintenanceReport> HideApplicationsAsync(IReadOnlyList<string> packages, char[]? administratorPassword = null,
+        CancellationToken cancellationToken = default) => Write("Hide:" + string.Join(",", packages), administratorPassword, "Retirées du menu");
+
     private static readonly N9ConnectionStatus Reachable = new(true, true, true, "ok");
 
     public bool HasPairing { get; set; }
