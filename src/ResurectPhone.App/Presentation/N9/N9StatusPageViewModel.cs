@@ -143,8 +143,8 @@ public sealed class N9StatusPageViewModel : N9PageViewModel
 
     public override async Task OnShownAsync()
     {
-        // Read again each time: a repair made on another screen must show here at once.
-        if (Session.IsReady && !IsBusy)
+        // Keep the last reading; read again only after a change made by ResurectPhone.
+        if (NeedsReading && !IsBusy)
             await CheckAllAsync();
     }
 
@@ -155,6 +155,7 @@ public sealed class N9StatusPageViewModel : N9PageViewModel
             foreach (var item in Items)
                 item.Reset();
             Verdict = string.Empty;
+            MarkUnread();
         }
         RaiseCommandStates();
     }
@@ -208,6 +209,7 @@ public sealed class N9StatusPageViewModel : N9PageViewModel
             }
         }
         UpdateVerdict();
+        MarkRead();
         return failures;
     }
 
@@ -254,7 +256,7 @@ public sealed class N9StatusPageViewModel : N9PageViewModel
                 item.StatusText = "Réparation…";
                 var progress = new Progress<N9OperationProgress>(step => item.StatusText = step.Message);
                 var report = await password.RunAsync(secret => service.ExecuteActionAsync(ActionIdOf(item.Function), progress, secret));
-                Journal.Add(StatusTone.Success, item.Title, report.Summary +
+                ReportChange(item.Title, report.Summary +
                     (report.BackupPath is null ? string.Empty : "\nSauvegarde : " + report.BackupPath));
                 done++;
             }

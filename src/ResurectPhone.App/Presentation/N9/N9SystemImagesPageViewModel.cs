@@ -106,34 +106,45 @@ public sealed class N9SystemImagesPageViewModel : N9PageViewModel
             ImageUse.Information, "Table des variantes PR1.3 (archive.org/n9-drivers-fw)")
     ];
 
-    public N9SystemImagesPageViewModel(N9Session session, IUserPrompts prompts, ActivityJournal journal)
-        : base("Noyaux et ROM", string.Empty, session, prompts, journal)
+    private readonly string _kind;
+
+    /// <param name="kind">"Noyau" or "ROM": each has its own screen.</param>
+    public N9SystemImagesPageViewModel(string kind, N9Session session, IUserPrompts prompts, ActivityJournal journal)
+        : base(kind == "ROM" ? "ROM (système complet)" : "Noyaux", string.Empty, session, prompts, journal)
     {
+        _kind = kind;
         session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(N9Session.Device))
             {
-                OnPropertyChanged(nameof(Kernels));
-                OnPropertyChanged(nameof(Roms));
+                OnPropertyChanged(nameof(Images));
                 OnPropertyChanged(nameof(PhoneSummary));
                 OnPropertyChanged(nameof(Advice));
             }
         };
     }
 
+    public bool IsKernel => _kind == "Noyau";
+
+    /// <summary>What a kernel, or a ROM, is, in two sentences.</summary>
+    public string Explanation => IsKernel
+        ? "Le noyau est le cœur du système : il fait marcher le matériel (écran, radio, stockage). En changer peut ajouter des pilotes ; un noyau incompatible empêche le téléphone de démarrer, d’où l’essai sans installation avant toute installation."
+        : "La ROM est le système complet : noyau, applications et réglages. La réinstaller remet le téléphone à neuf et efface ses données. Elle doit correspondre au modèle et au code régional du téléphone.";
+
     /// <summary>The answer to « should I change something? », for this phone.</summary>
     public string Advice => Session.Device is not { } device
         ? string.Empty
-        : device.SystemBuild == "DFL61_HARMATTAN_40.2012.21-3_PR_005" && device.KernelVersion.StartsWith("2.6.32.54", StringComparison.Ordinal)
-            ? "Votre N9 a déjà le système final de Nokia et son noyau d’origine. Aucune mise à jour officielle n’existe : rien n’est nécessaire pour le remettre en service. kernel-plus est la seule option pour Harmattan ; elle reste facultative et seulement préparée."
-            : "Votre N9 n’a pas la combinaison testée (PR1.3 variante 005, noyau 2.6.32.54). ResurectPhone ne propose rien pour ce système et ce noyau.";
+        : device.SystemBuild != "DFL61_HARMATTAN_40.2012.21-3_PR_005" || !device.KernelVersion.StartsWith("2.6.32.54", StringComparison.Ordinal)
+            ? "Votre N9 n’a pas la combinaison testée (PR1.3 variante 005, noyau 2.6.32.54) : ResurectPhone ne propose rien pour lui."
+            : IsKernel
+                ? "Votre N9 a le noyau d’origine de Nokia. Le changer n’est pas nécessaire pour le remettre en service. kernel-plus est la seule option prévue pour Harmattan."
+                : "Votre N9 a déjà le système final de Nokia (PR1.3). Aucune mise à jour n’existe : réinstaller la ROM ne sert qu’à réparer un système abîmé.";
 
     public string PhoneSummary => Session.Device is { } device
-        ? $"Votre N9 : noyau {device.KernelVersion}, système {device.SystemBuild}, code régional {device.SalesCode}."
+        ? IsKernel ? $"Noyau de votre N9 : {device.KernelVersion}" : $"Système de votre N9 : {device.SystemBuild} (code régional {device.SalesCode})"
         : "Branchez le N9 pour comparer avec votre téléphone.";
 
-    public IReadOnlyList<SystemImageRow> Kernels => Rows("Noyau");
-    public IReadOnlyList<SystemImageRow> Roms => Rows("ROM");
+    public IReadOnlyList<SystemImageRow> Images => Rows(_kind);
 
     private IReadOnlyList<SystemImageRow> Rows(string kind)
     {

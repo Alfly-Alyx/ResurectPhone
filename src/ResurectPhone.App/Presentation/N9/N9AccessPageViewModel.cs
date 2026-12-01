@@ -99,7 +99,7 @@ public sealed class N9AccessPageViewModel : N9PageViewModel
             var report = await password.RunAsync(secret => network.SetUsbPasswordlessAsync(usbOnly, secret));
             SetPasswordless((await network.ReadNetworksAsync()).PasswordlessAccess);
             ShowMessage(report.Summary, StatusTone.Success);
-            Journal.Add(StatusTone.Success, summary.Title, report.Summary);
+            ReportChange(summary.Title, report.Summary);
         });
     }
 }

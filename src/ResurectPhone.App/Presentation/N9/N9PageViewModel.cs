@@ -85,6 +85,23 @@ public abstract class N9PageViewModel : PageViewModel
     {
     }
 
+    /// <summary>Notes a change made on the phone: journal entry, and other screens will read the phone again.</summary>
+    protected void ReportChange(string title, string detail)
+    {
+        Journal.Add(StatusTone.Success, title, detail);
+        Session.NotifyPhoneChanged();
+    }
+
+    private int _readStamp = -1;
+
+    /// <summary>True the first time, and after any change made on the phone since the last reading.</summary>
+    protected bool NeedsReading => Session.IsReady && _readStamp != Session.ChangeStamp;
+
+    /// <summary>Records that the screen shows the phone as it is now.</summary>
+    protected void MarkRead() => _readStamp = Session.ChangeStamp;
+
+    protected void MarkUnread() => _readStamp = -1;
+
     protected override void OnBusyChanged()
     {
         OnPropertyChanged(nameof(CanAct));

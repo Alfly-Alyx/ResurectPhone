@@ -113,7 +113,7 @@ public sealed class N9UndoPageViewModel : N9PageViewModel
         var restored = await RunAsync("Restauration en cours sur le N9…", async () =>
         {
             var report = await password.RunAsync(secret => service.RestoreSettingsAsync(item.Backup.Path, secret));
-            Journal.Add(StatusTone.Success, "Retour arrière : " + item.FunctionTitle, report.Summary);
+            ReportChange("Retour arrière : " + item.FunctionTitle, report.Summary);
             result = report.Summary;
         });
         if (!restored)

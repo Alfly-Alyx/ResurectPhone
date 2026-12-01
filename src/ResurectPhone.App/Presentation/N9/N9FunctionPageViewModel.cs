@@ -122,9 +122,13 @@ public sealed class N9FunctionPageViewModel : N9PageViewModel
             {
                 OnPropertyChanged(nameof(StateTone));
                 OnPropertyChanged(nameof(ToDo));
+                OnPropertyChanged(nameof(IsOk));
             }
         }
     }
+
+    /// <summary>The function already works: its action stays available but is no longer the main button.</summary>
+    public bool IsOk => Health == N9Health.Ok;
 
     public StatusTone StateTone => Health switch
     {
@@ -146,6 +150,7 @@ public sealed class N9FunctionPageViewModel : N9PageViewModel
         Diagnosis = report.Summary;
         Details = report.Detail;
         Health = report.Health;
+        MarkRead();
     }
 
     /// <summary>Technical details, folded by default.</summary>
@@ -183,7 +188,7 @@ public sealed class N9FunctionPageViewModel : N9PageViewModel
 
     public override async Task OnShownAsync()
     {
-        if (Session.IsReady && !IsBusy)
+        if (NeedsReading && !IsBusy)
             await CheckAsync();
         else
             await ReloadBackupsAsync();
@@ -265,7 +270,7 @@ public sealed class N9FunctionPageViewModel : N9PageViewModel
             Diagnosis = report.Summary;
             Details = report.Detail;
             ShowMessage("Terminé : " + report.Summary, StatusTone.Success);
-            Journal.Add(StatusTone.Success, title, report.Summary + (report.BackupPath is null ? string.Empty : "\nSauvegarde : " + report.BackupPath));
+            ReportChange(title, report.Summary + (report.BackupPath is null ? string.Empty : "\nSauvegarde : " + report.BackupPath));
         });
         _cancellation?.Dispose();
         _cancellation = null;
@@ -316,7 +321,7 @@ public sealed class N9FunctionPageViewModel : N9PageViewModel
             Diagnosis = report.Summary;
             Details = report.Detail;
             ShowMessage(report.Summary, StatusTone.Success);
-            Journal.Add(StatusTone.Success, Function.Title + " : réglages restaurés", backup.Path);
+            ReportChange(Function.Title + " : réglages restaurés", backup.Path);
         });
         await ReloadBackupsAsync();
     }

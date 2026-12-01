@@ -26,43 +26,17 @@
 
     <DataTemplate DataType="{x:Type n9:N9SystemImagesPageViewModel}">
         <ScrollViewer Style="{StaticResource PageScroll}">
-            <StackPanel Style="{StaticResource PageBody}">
-                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PageHeader}" />
-                <Border Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                        CornerRadius="6" Padding="14,10" Margin="0,0,0,8">
+            <StackPanel Margin="36,24,36,40" MaxWidth="1000" HorizontalAlignment="Left">
+                <TextBlock Text="{Binding Title}" Style="{DynamicResource PageTitle}" />
+                <TextBlock Text="{Binding Explanation}" Style="{StaticResource Muted}" Margin="0,0,0,14" />
+                <Border CornerRadius="8" Padding="20,16" Margin="0,0,0,16" Background="#E5F1FB">
                     <StackPanel>
-                        <TextBlock Text="{Binding PhoneSummary}" TextWrapping="Wrap" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" Margin="0,6,0,0"
+                        <TextBlock Text="{Binding PhoneSummary}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" Foreground="#005A9E" />
+                        <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" Margin="0,4,0,0"
                                    Visibility="{Binding Advice, Converter={StaticResource VisibleWhen}}" />
                     </StackPanel>
                 </Border>
-                <Grid Margin="0,4,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="16" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Border Style="{DynamicResource Card}" Padding="16,12">
-                        <StackPanel>
-                            <TextBlock Text="Le noyau" FontWeight="SemiBold" />
-                            <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Style="{StaticResource Muted}"
-                                       Text="Le cœur du système : il fait marcher le matériel (écran, radio, stockage). En changer peut ajouter des pilotes, mais un noyau incompatible empêche le téléphone de démarrer." />
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Column="2" Style="{DynamicResource Card}" Padding="16,12">
-                        <StackPanel>
-                            <TextBlock Text="La ROM" FontWeight="SemiBold" />
-                            <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Style="{StaticResource Muted}"
-                                       Text="Le système complet (noyau, applications, réglages). La réinstaller remet le téléphone à neuf et efface ses données. Elle doit correspondre au modèle et au code régional." />
-                        </StackPanel>
-                    </Border>
-                </Grid>
-
-                <TextBlock Text="Noyaux" Style="{DynamicResource SectionTitle}" Margin="0,14,0,10" />
-                <ItemsControl ItemsSource="{Binding Kernels}" ItemTemplate="{StaticResource SystemImageCard}" />
-
-                <TextBlock Text="ROM (système complet)" Style="{DynamicResource SectionTitle}" />
-                <ItemsControl ItemsSource="{Binding Roms}" ItemTemplate="{StaticResource SystemImageCard}" />
+                <ItemsControl ItemsSource="{Binding Images}" ItemTemplate="{StaticResource SystemImageCard}" />
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

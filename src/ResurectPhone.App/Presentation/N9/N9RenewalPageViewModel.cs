@@ -128,7 +128,7 @@ public sealed class N9RenewalPageViewModel : N9PageViewModel
                     : await password.RunAsync(secret => service.ExecuteActionAsync(step.ActionId, progress, secret));
                 step.Tone = StatusTone.Success;
                 step.StatusText = "Fait : " + report.Summary;
-                Journal.Add(StatusTone.Success, step.Title, report.Summary +
+                ReportChange(step.Title, report.Summary +
                     (report.BackupPath is null ? string.Empty : "\nSauvegarde : " + report.BackupPath));
                 done++;
             }
@@ -137,7 +137,7 @@ public sealed class N9RenewalPageViewModel : N9PageViewModel
         if (succeeded)
         {
             ShowMessage("Remise en service terminée. Relancez les applications ouvertes sur le N9.", StatusTone.Success);
-            Journal.Add(StatusTone.Success, "Remise en service complète : terminée", $"{done} étape(s) réalisée(s).");
+            ReportChange("Remise en service complète : terminée", $"{done} étape(s) réalisée(s).");
             return;
         }
 

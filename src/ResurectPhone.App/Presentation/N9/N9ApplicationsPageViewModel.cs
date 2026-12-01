@@ -156,7 +156,7 @@ public sealed class N9ApplicationsPageViewModel : N9PageViewModel
             ShowMessage(report.Summary + "\nFichier : " + _lastBackup +
                 (report.CanRestoreApplication ? string.Empty : "\nCe fichier est une reconstruction : il ne pourra pas être réinstallé automatiquement."),
                 StatusTone.Success);
-            Journal.Add(StatusTone.Success, "Application sauvegardée : " + app.Name, _lastBackup);
+            ReportChange("Application sauvegardée : " + app.Name, _lastBackup);
         });
     }
 
@@ -201,7 +201,7 @@ public sealed class N9ApplicationsPageViewModel : N9PageViewModel
             var removed = await password.RunAsync(secret => service.RemoveApplicationAsync(app.Metadata.Package, force, secret));
             _lastBackup = backup.CanRestoreApplication ? backup.LocalFile ?? destination : null;
             ShowMessage(removed.Summary + "\nSauvegarde : " + destination, StatusTone.Success);
-            Journal.Add(StatusTone.Success, "Application supprimée : " + app.Name, "Sauvegarde : " + destination);
+            ReportChange("Application supprimée : " + app.Name, "Sauvegarde : " + destination);
             _all = await service.ReadApplicationsAsync();
             ApplyFilter();
         });
@@ -255,7 +255,7 @@ public sealed class N9ApplicationsPageViewModel : N9PageViewModel
         {
             var report = await password.RunAsync(secret => service.InstallLocalPackageAsync(package, secret));
             ShowMessage(report.Summary, StatusTone.Success);
-            Journal.Add(StatusTone.Success, "Paquet installé : " + package.Metadata.Package, report.Summary);
+            ReportChange("Paquet installé : " + package.Metadata.Package, report.Summary);
             _all = await service.ReadApplicationsAsync();
             ApplyFilter();
         });
