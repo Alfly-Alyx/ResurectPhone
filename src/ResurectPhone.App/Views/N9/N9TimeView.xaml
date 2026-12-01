@@ -1,0 +1,58 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:n9="clr-namespace:ResurectPhone.App.Presentation.N9">
+    <DataTemplate DataType="{x:Type n9:N9TimePageViewModel}">
+        <ScrollViewer Style="{StaticResource PageScroll}">
+            <StackPanel Margin="36,24,36,40" MaxWidth="1000" HorizontalAlignment="Left">
+                <TextBlock Text="{Binding Title}" Style="{DynamicResource PageTitle}" />
+                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Muted}" Margin="0,0,0,14" />
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource UnavailableBar}" />
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource MessageBar}" />
+
+                <Border CornerRadius="8" Padding="20,16" Margin="0,0,0,12"
+                        Background="{Binding ClockTone, Converter={StaticResource Tone}, ConverterParameter=bg}"
+                        Visibility="{Binding HasState, Converter={StaticResource VisibleWhen}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Horloge du téléphone" Style="{StaticResource Label}" />
+                            <TextBlock Text="{Binding ClockText}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Foreground="{Binding ClockTone, Converter={StaticResource Tone}, ConverterParameter=fg}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="Mettre à l’heure…" Command="{Binding SetNowCommand}" Style="{DynamicResource PrimaryButton}" Margin="0,0,8,0" />
+                            <Button Content="Vérifier à nouveau" Command="{Binding RefreshCommand}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border CornerRadius="8" Padding="20,16"
+                        Background="{Binding WifiTone, Converter={StaticResource Tone}, ConverterParameter=bg}"
+                        Visibility="{Binding HasState, Converter={StaticResource VisibleWhen}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Heure automatique par Wi-Fi" Style="{StaticResource Label}" />
+                            <TextBlock Text="{Binding WifiText}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Foreground="{Binding WifiTone, Converter={StaticResource Tone}, ConverterParameter=fg}" />
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" FontSize="12"
+                                       Text="En plus du réseau mobile : toutes les 15 minutes, si le Wi-Fi est connecté, le N9 demande l’heure à pool.ntp.org." />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="Activer…" Command="{Binding EnableWifiCommand}" Style="{DynamicResource PrimaryButton}" Margin="0,0,8,0"
+                                    Visibility="{Binding IsEnabled, RelativeSource={RelativeSource Self}, Converter={StaticResource VisibleWhen}}" />
+                            <Button Content="Désactiver…" Command="{Binding DisableWifiCommand}"
+                                    Visibility="{Binding IsEnabled, RelativeSource={RelativeSource Self}, Converter={StaticResource VisibleWhen}}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+</ResourceDictionary>

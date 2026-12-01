@@ -100,6 +100,7 @@ public sealed class ShellViewModel : ObservableObject
             new NavItem("Remise en service complète", "", () => new N9RenewalPageViewModel(n9, prompts, journal)),
             NavItem.Header("Réparer une fonction"),
             new NavItem("Appels et SMS", "", () => new N9CellularPageViewModel(n9, prompts, journal)),
+            new NavItem("Date et heure", "", () => new N9TimePageViewModel(n9, prompts, journal)),
             .. N9Functions.Repairs.Select(Function),
             NavItem.Header("Gérer"),
             new NavItem("Applications", "", () => _n9Applications),

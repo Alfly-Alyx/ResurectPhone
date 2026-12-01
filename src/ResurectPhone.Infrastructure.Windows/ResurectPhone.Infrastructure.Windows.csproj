@@ -13,6 +13,7 @@
   <ItemGroup>
     <EmbeddedResource Include="NokiaN9/Resources/sync-time.py" />
     <EmbeddedResource Include="NokiaN9/Resources/network-manager.py" />
+    <EmbeddedResource Include="NokiaN9/Resources/time-wifi.py" />
     <EmbeddedResource Include="../../tools/n9/enable-usb-passwordless.sh" LogicalName="ResurectPhone.N9SdkSetup" />
   </ItemGroup>
 </Project>

@@ -37,7 +37,7 @@ public sealed partial class N9SshConnectionService
             chmod 644 "$policy"
             reload
             """ + "\npython - " + DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) +
-            " <<'RESURECTPHONE_TIME_PYTHON'\n" + python + "\nRESURECTPHONE_TIME_PYTHON\nsleep 2\ndate -u\n";
+            " auto <<'RESURECTPHONE_TIME_PYTHON'\n" + python + "\nRESURECTPHONE_TIME_PYTHON\nsleep 2\ndate -u\n";
         var result = await RunMaintenanceScriptAsync(client, script, password, cancellationToken);
         RequireSuccess(result, "La synchronisation de l’heure du N9 a échoué. La validation TLS exige une date correcte.");
         var verified = await RunMaintenanceScriptAsync(client, "test ! -e /etc/dbus-1/system.d/resurectphone-time.conf && date +%s", null, cancellationToken);
