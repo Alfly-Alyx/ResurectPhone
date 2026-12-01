@@ -8,7 +8,7 @@ public sealed class JournalPageViewModel : PageViewModel
     private readonly IUserPrompts _prompts;
 
     public JournalPageViewModel(ActivityJournal journal, IUserPrompts prompts)
-        : base("Journal", "Tout ce que ResurectPhone a fait, en clair. Enregistrez-le pour le joindre à une demande d’aide.")
+        : base("Journal", "À joindre à une demande d’aide.")
     {
         Journal = journal;
         _prompts = prompts;

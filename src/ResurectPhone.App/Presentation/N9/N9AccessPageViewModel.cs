@@ -8,7 +8,7 @@ public sealed class N9AccessPageViewModel : N9PageViewModel
     private N9PasswordlessAccess? _passwordless;
 
     public N9AccessPageViewModel(N9Session session, IUserPrompts prompts, ActivityJournal journal)
-        : base("Accès et sécurité", "Ce qui permet à ce PC de se connecter au N9, et comment le retirer.", session, prompts, journal)
+        : base("Accès et sécurité", string.Empty, session, prompts, journal)
     {
         DisablePasswordlessCommand = new AsyncRelayCommand(() => SetPasswordlessAsync(false),
             () => CanChange && _passwordless is not N9PasswordlessAccess.Disabled);

@@ -64,7 +64,8 @@
     <DataTemplate x:Key="PageHeader">
         <StackPanel Margin="0,0,0,18">
             <TextBlock Text="{Binding Title}" Style="{DynamicResource PageTitle}" />
-            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Muted}" FontSize="15" />
+            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Muted}" FontSize="15"
+                       Visibility="{Binding Subtitle, Converter={StaticResource VisibleWhen}}" />
         </StackPanel>
     </DataTemplate>
 

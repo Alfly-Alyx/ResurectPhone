@@ -7,9 +7,6 @@
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PageHeader}" />
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource UnavailableBar}" />
 
-                <TextBlock Text="Décochez ce dont vous ne voulez pas. L’ordre est fixe : chaque étape prépare la suivante."
-                           Style="{StaticResource Muted}" Margin="0,0,0,10" />
-
                 <ItemsControl ItemsSource="{Binding Steps}" AlternationCount="100">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -43,17 +40,10 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <Border Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                        CornerRadius="6" Padding="14,10" Margin="0,8,0,16">
-                    <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" />
-                </Border>
-
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource MessageBar}" />
 
                 <Button Content="Tout réparer…" Command="{Binding StartCommand}" Style="{DynamicResource PrimaryButton}"
                         HorizontalAlignment="Left" Padding="22,9" FontSize="15" />
-                <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0"
-                           Text="Un récapitulatif complet de ce qui va changer s’affiche avant que quoi que ce soit ne soit modifié." />
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

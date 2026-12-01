@@ -27,7 +27,7 @@ public sealed class AndroidTaskManagerPageViewModel : PageViewModel
     private string _lastRefresh = "Aucune mesure";
 
     public AndroidTaskManagerPageViewModel(IAndroidTaskManagerService service, IAndroidTaskManagerInteraction interaction, ActivityJournal journal)
-        : base("Gestionnaire des tâches", "Les applications qui tournent sur le téléphone et ce qu’elles consomment, en temps réel et sans accès root.")
+        : base("Gestionnaire des tâches", string.Empty)
     {
         _service = service;
         _interaction = interaction;

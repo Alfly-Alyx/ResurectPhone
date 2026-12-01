@@ -11,7 +11,7 @@ public sealed class N9WifiPageViewModel : N9PageViewModel
     private string _visible = string.Empty;
 
     public N9WifiPageViewModel(N9Session session, IUserPrompts prompts, ActivityJournal journal)
-        : base("Réseaux Wi-Fi", "Les réseaux enregistrés sur le N9 et sa reconnexion automatique.", session, prompts, journal)
+        : base("Réseaux Wi-Fi", string.Empty, session, prompts, journal)
     {
         RefreshCommand = new AsyncRelayCommand(() => RefreshAsync(false), () => CanAct);
         ScanCommand = new AsyncRelayCommand(() => RefreshAsync(true), () => CanAct);
