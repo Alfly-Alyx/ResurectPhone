@@ -108,7 +108,8 @@ public sealed class ShellViewModel : ObservableObject
             new NavItem("Accès et sécurité", "", () => new N9AccessPageViewModel(n9, prompts, journal)),
             new NavItem("Revenir en arrière", "", () => new N9UndoPageViewModel(n9, prompts, journal)),
             NavItem.Header("Système"),
-            new NavItem("Noyaux et ROM", "", () => new N9SystemImagesPageViewModel(n9, prompts, journal)),
+            new NavItem("Noyaux", "", () => new N9SystemImagesPageViewModel("Noyau", n9, prompts, journal)),
+            new NavItem("ROM", "\uE7F8", () => new N9SystemImagesPageViewModel("ROM", n9, prompts, journal)),
             .. N9Functions.SystemFunctions.Select(Function)
         ];
         _androidItems =

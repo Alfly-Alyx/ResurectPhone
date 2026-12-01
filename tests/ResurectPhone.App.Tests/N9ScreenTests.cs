@@ -93,6 +93,24 @@ public sealed class N9ScreenTests
     }
 
     [Fact]
+    public async Task ReturningToTheDashboardDoesNotReadThePhoneAgainUnlessSomethingChanged()
+    {
+        var (session, phone, prompts, journal) = await ConnectedAsync();
+        var page = new N9StatusPageViewModel(session, prompts, journal, _ => { });
+        await page.OnShownAsync();
+        var reads = phone.Reads.Count;
+
+        await page.OnShownAsync();
+        Assert.Equal(reads, phone.Reads.Count);
+
+        var gps = new N9FunctionPageViewModel(N9Functions.Gps, session, prompts, journal);
+        gps.ApplyCommand.Execute(null);
+        var afterChange = phone.Reads.Count;
+        await page.OnShownAsync();
+        Assert.True(phone.Reads.Count > afterChange);
+    }
+
+    [Fact]
     public async Task TheDashboardRepairsOnlyWhatNeedsIt()
     {
         var (session, phone, prompts, journal) = await ConnectedAsync();
@@ -202,12 +220,14 @@ public sealed class N9ScreenTests
     public async Task KernelsAndRomsAreComparedWithThePhone()
     {
         var (session, phone, prompts, journal) = await ConnectedAsync();
-        var page = new N9SystemImagesPageViewModel(session, prompts, journal);
+        var kernels = new N9SystemImagesPageViewModel("Noyau", session, prompts, journal);
+        var roms = new N9SystemImagesPageViewModel("ROM", session, prompts, journal);
 
-        Assert.Single(page.Kernels, row => row.IsOnPhone);
-        Assert.Equal("Noyau Nokia Harmattan", page.Kernels.Single(row => row.IsOnPhone).Name);
-        Assert.Single(page.Roms, row => row.IsOnPhone);
-        Assert.Contains("RM-696", string.Join(" ", page.Kernels.Select(row => row.ForSystem)), StringComparison.Ordinal);
+        Assert.Single(kernels.Images, row => row.IsOnPhone);
+        Assert.Equal("Noyau Nokia Harmattan", kernels.Images.Single(row => row.IsOnPhone).Name);
+        Assert.All(kernels.Images, row => Assert.Equal("Noyau", row.Kind));
+        Assert.Single(roms.Images, row => row.IsOnPhone);
+        Assert.All(roms.Images, row => Assert.Equal("ROM", row.Kind));
         Assert.Empty(phone.Writes);
     }
 

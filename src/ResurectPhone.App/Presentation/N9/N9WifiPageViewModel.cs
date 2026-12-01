@@ -154,7 +154,7 @@ public sealed class N9WifiPageViewModel : N9PageViewModel
             var report = await password.RunAsync(secret => action(network, profile.Id, secret));
             await ReadAsync(network, false);
             ShowMessage(report.Summary, StatusTone.Success);
-            Journal.Add(StatusTone.Success, "Wi-Fi : " + title + " (" + profile.Name + ")", report.Summary);
+            ReportChange("Wi-Fi : " + title + " (" + profile.Name + ")", report.Summary);
         });
     }
 }

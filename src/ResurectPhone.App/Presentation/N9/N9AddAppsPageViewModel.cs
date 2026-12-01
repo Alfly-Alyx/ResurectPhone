@@ -140,7 +140,7 @@ public sealed class N9AddAppsPageViewModel : N9PageViewModel
             var report = await password.RunAsync(secret => catalog.InstallCatalogAppAsync(app.Id, progress, secret));
             await ReadAsync(catalog);
             ShowMessage(report.Summary, StatusTone.Success);
-            Journal.Add(StatusTone.Success, report.Summary, report.Detail);
+            ReportChange(report.Summary, report.Detail);
         });
     }
 
@@ -165,7 +165,7 @@ public sealed class N9AddAppsPageViewModel : N9PageViewModel
             var report = await password.RunAsync(secret => catalog.HideApplicationsAsync(selected.Select(item => item.App.Package).ToArray(), secret));
             await ReadAsync(catalog);
             ShowMessage(report.Summary, StatusTone.Success);
-            Journal.Add(StatusTone.Success, summary.Title, report.Detail);
+            ReportChange(summary.Title, report.Detail);
         });
     }
 }

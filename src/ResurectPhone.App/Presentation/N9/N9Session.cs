@@ -158,6 +158,11 @@ public sealed class N9Session : ObservableObject
         _ => null
     };
 
+    /// <summary>Increases each time ResurectPhone changes the phone: screens read it again only then.</summary>
+    public int ChangeStamp { get; private set; }
+
+    public void NotifyPhoneChanged() => ChangeStamp++;
+
     /// <summary>Stops automatic detection while an operation runs on the phone.</summary>
     public IDisposable SuspendDiscovery()
     {
