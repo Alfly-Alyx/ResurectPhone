@@ -14,6 +14,7 @@
                 <ResourceDictionary Source="Views/N9/N9ApplicationsView.xaml" />
                 <ResourceDictionary Source="Views/N9/N9AddAppsView.xaml" />
                 <ResourceDictionary Source="Views/N9/N9SystemImagesView.xaml" />
+                <ResourceDictionary Source="Views/N9/N9CellularView.xaml" />
                 <ResourceDictionary Source="Views/N9/N9ManageViews.xaml" />
                 <ResourceDictionary Source="Views/OtherViews.xaml" />
             </ResourceDictionary.MergedDictionaries>

@@ -11,6 +11,7 @@ public sealed class N9FunctionPageViewModel : N9PageViewModel
 {
     private N9Choice? _selectedChoice;
     private string _diagnosis = string.Empty;
+    private N9Health _health = N9Health.Unknown;
     private string _details = string.Empty;
     private double? _progress;
     private string? _localFolder;
@@ -111,6 +112,42 @@ public sealed class N9FunctionPageViewModel : N9PageViewModel
 
     public bool HasDiagnosis => !string.IsNullOrWhiteSpace(Diagnosis);
 
+    /// <summary>What the last read found: working, to repair, or unknown.</summary>
+    public N9Health Health
+    {
+        get => _health;
+        private set
+        {
+            if (SetField(ref _health, value))
+            {
+                OnPropertyChanged(nameof(StateTone));
+                OnPropertyChanged(nameof(ToDo));
+            }
+        }
+    }
+
+    public StatusTone StateTone => Health switch
+    {
+        N9Health.Ok => StatusTone.Success,
+        N9Health.NeedsRepair => StatusTone.Attention,
+        _ => StatusTone.Neutral
+    };
+
+    /// <summary>The action to take for this function, in plain words.</summary>
+    public string ToDo => Health switch
+    {
+        N9Health.Ok => "Rien à faire : cette fonction est en place.",
+        N9Health.NeedsRepair => "À faire : « " + ActionLabel + " ».",
+        _ => string.Empty
+    };
+
+    private void ApplyReading(N9MaintenanceReport report)
+    {
+        Diagnosis = report.Summary;
+        Details = report.Detail;
+        Health = report.Health;
+    }
+
     /// <summary>Technical details, folded by default.</summary>
     public string Details
     {
@@ -146,7 +183,7 @@ public sealed class N9FunctionPageViewModel : N9PageViewModel
 
     public override async Task OnShownAsync()
     {
-        if (Session.IsReady && !HasDiagnosis && !IsBusy)
+        if (Session.IsReady && !IsBusy)
             await CheckAsync();
         else
             await ReloadBackupsAsync();
@@ -176,9 +213,7 @@ public sealed class N9FunctionPageViewModel : N9PageViewModel
             return;
         await RunAsync("Lecture du téléphone…", async () =>
         {
-            var report = await service.DiagnoseAsync(DiagnosisId);
-            Diagnosis = report.Summary;
-            Details = report.Detail;
+            ApplyReading(await service.DiagnoseAsync(DiagnosisId));
         });
         await ReloadBackupsAsync();
     }
@@ -239,7 +274,25 @@ public sealed class N9FunctionPageViewModel : N9PageViewModel
         CancelCommand.RaiseCanExecuteChanged();
         if (!succeeded && password.WasCancelled)
             ShowMessage("Opération annulée : mot de passe administrateur non saisi.", StatusTone.Neutral);
+        if (succeeded)
+            await RereadAsync();
         await ReloadBackupsAsync();
+    }
+
+    /// <summary>Reads the phone again after a change, keeping the result message on screen.</summary>
+    private async Task RereadAsync()
+    {
+        if (Session.Maintenance is not { } service || Function.Kind == N9FunctionKind.Kernel)
+            return;
+        try
+        {
+            using var suspension = Session.SuspendDiscovery();
+            ApplyReading(await service.DiagnoseAsync(DiagnosisId));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            Health = N9Health.Unknown;
+        }
     }
 
     private async Task RestoreAsync()
