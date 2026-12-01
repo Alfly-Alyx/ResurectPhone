@@ -3,68 +3,91 @@
                     xmlns:n9="clr-namespace:ResurectPhone.App.Presentation.N9">
     <DataTemplate DataType="{x:Type n9:N9StatusPageViewModel}">
         <ScrollViewer Style="{StaticResource PageScroll}">
-            <StackPanel Style="{StaticResource PageBody}">
-                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PageHeader}" />
+            <StackPanel Margin="36,24,36,40" MaxWidth="1000" HorizontalAlignment="Left">
+                <TextBlock Text="{Binding Title}" Style="{DynamicResource PageTitle}" />
+                <TextBlock Text="{Binding Identity}" Style="{StaticResource Muted}" Margin="0,0,0,14"
+                           Visibility="{Binding Identity, Converter={StaticResource VisibleWhen}}" />
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource UnavailableBar}" />
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource MessageBar}" />
 
-                <Border Style="{DynamicResource Card}" Padding="18,16"
-                        Visibility="{Binding Identity, Converter={StaticResource VisibleWhen}}">
-                    <StackPanel>
-                        <TextBlock Text="Votre téléphone" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <ItemsControl ItemsSource="{Binding Identity}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,0,0,4">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="150" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Key}" Style="{StaticResource Muted}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Value}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
+                <!-- Verdict at a glance, with the one action that fixes everything -->
+                <Border CornerRadius="8" Padding="20,16" Margin="0,0,0,16"
+                        Background="{Binding VerdictTone, Converter={StaticResource Tone}, ConverterParameter=bg}"
+                        Visibility="{Binding HasVerdict, Converter={StaticResource VisibleWhen}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Verdict}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Foreground="{Binding VerdictTone, Converter={StaticResource Tone}, ConverterParameter=fg}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="Tout réparer…" Command="{Binding RepairAllCommand}" Style="{DynamicResource PrimaryButton}" Margin="12,0,8,0" Padding="18,8"
+                                    Visibility="{Binding IsEnabled, RelativeSource={RelativeSource Self}, Converter={StaticResource VisibleWhen}}" />
+                            <Button Content="Vérifier à nouveau" Command="{Binding CheckAllCommand}" />
+                        </StackPanel>
+                    </Grid>
                 </Border>
 
-                <Grid Margin="0,24,0,10">
-                    <TextBlock Text="Ce qui fonctionne" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <Button Content="Vérifier à nouveau" Command="{Binding CheckAllCommand}" HorizontalAlignment="Right" />
-                </Grid>
+                <!-- Calls and SMS -->
+                <Border Style="{DynamicResource Card}" Padding="16,12" Margin="0,0,0,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="40" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="30" Height="30" HorizontalAlignment="Left" VerticalAlignment="Top">
+                            <Ellipse Fill="{Binding CellularTone, Converter={StaticResource Tone}, ConverterParameter=bg}" />
+                            <TextBlock Text="&#xE717;" Style="{StaticResource Icon}" FontSize="15"
+                                       Foreground="{Binding CellularTone, Converter={StaticResource Tone}, ConverterParameter=fg}" />
+                        </Grid>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock FontSize="15">
+                                <Run Text="Appels et SMS" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding CellularText, Mode=OneWay}"
+                                     Foreground="{Binding CellularTone, Converter={StaticResource Tone}, ConverterParameter=fg}" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding CellularToDo}" Style="{StaticResource Muted}" Margin="0,3,0,0"
+                                       Visibility="{Binding CellularToDo, Converter={StaticResource VisibleWhen}}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
 
+                <!-- One tile per function -->
                 <ItemsControl ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="2" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{DynamicResource Card}" Margin="0,0,0,8" Padding="16,14">
+                            <Border Style="{DynamicResource Card}" Padding="16,12" Margin="0,0,10,10">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="44" />
+                                        <ColumnDefinition Width="40" />
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
                                     <Grid Width="30" Height="30" HorizontalAlignment="Left" VerticalAlignment="Top">
                                         <Ellipse Fill="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=bg}" />
                                         <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="15"
                                                    Foreground="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=fg}" />
                                     </Grid>
-                                    <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                                    <StackPanel Grid.Column="1">
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" />
-                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                            <Ellipse Style="{StaticResource Dot}" Width="9" Height="9" Margin="0,0,7,0"
-                                                     Fill="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=dot}" />
-                                            <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" MaxWidth="560"
-                                                       Foreground="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=fg}" />
-                                        </StackPanel>
-                                        <Expander Header="Détails" Margin="0,6,0,0" Foreground="{DynamicResource MutedTextBrush}"
-                                                  Visibility="{Binding HasDetail, Converter={StaticResource VisibleWhen}}">
-                                            <TextBox Text="{Binding Detail, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
-                                                     MaxHeight="220" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0" Padding="8"
-                                                     FontFamily="Consolas" FontSize="12" />
-                                        </Expander>
+                                        <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                                   Foreground="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=fg}" />
+                                        <TextBlock Text="{Binding Problem}" Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0"
+                                                   Visibility="{Binding NeedsRepair, Converter={StaticResource VisibleWhen}}" />
                                     </StackPanel>
-                                    <Button Grid.Column="2" Content="Ouvrir" Command="{Binding OpenCommand}" VerticalAlignment="Top" />
+                                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Button Content="{Binding ActionLabel}" Command="{Binding RepairCommand}" Style="{DynamicResource PrimaryButton}" Margin="0,0,8,0"
+                                                Visibility="{Binding NeedsRepair, Converter={StaticResource VisibleWhen}}" />
+                                        <Button Content="Détails" Command="{Binding OpenCommand}" Style="{StaticResource LinkButton}" VerticalAlignment="Center" />
+                                    </StackPanel>
                                 </Grid>
                             </Border>
                         </DataTemplate>
