@@ -238,3 +238,31 @@ et reste exclusivement sur le téléphone.
 
 Le test avec un second PC physique reste à effectuer ; la connexion neuve
 utilisée pour la vérification n’avait aucune clé ni aucun mot de passe.
+
+## Installation intégrée (décembre 2026, non essayée sur un N9)
+
+Les écrans « Noyaux » et « ROM » lancent le programme de flashage Nokia
+préparé et vérifié sur le PC, après contrôle des empreintes, d’une batterie
+d’au moins 50 % et une double confirmation :
+
+- **Réinstaller le système d’usine** (et revenir au noyau Nokia) :
+  `flasher -F <ROM> -f -R` ;
+- **Installer kernel-plus** : `flasher -F <ROM> -f`, puis
+  `flasher -F <ROM> -k <zImage> --flash-only=kernel -f`, puis `flasher -R`.
+
+Ces séquences suivent les instructions de
+[teleshoes/n9-config](https://github.com/teleshoes/n9-config/blob/master/flashing/instructions) :
+le noyau s’écrit après la ROM, chaque étape doit afficher « Success », et un
+redémarrage entre deux étapes peut empêcher le téléphone de démarrer. La ROM
+efface les applications et les réglages hors `/home` ; MyDocs est conservé.
+
+Après une réinstallation, le mode développeur se télécharge depuis les
+serveurs Nokia fermés. « Brancher le téléphone » copie en stockage USB un
+paquet `resurectphone-sources` (fichiers propriété de root, accepté par
+Aegis) qui ajoute les miroirs ; l’utilisateur l’installe depuis Fichiers puis
+active le mode développeur.
+
+Reste à faire et à essayer : pilote Windows du mode flash (USB 0421:0105),
+installation des modules de kernel-plus après le premier démarrage, retrait
+de l’avertissement du mode ouvert. Aucun flashage n’a été fait sur le N9
+d’Alyx, à sa demande.

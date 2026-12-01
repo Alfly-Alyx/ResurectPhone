@@ -45,6 +45,21 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource MessageBar}" />
+                <Border Style="{DynamicResource Card}" Padding="18,16" Margin="0,0,0,10"
+                        Visibility="{Binding CanStageSources, Converter={StaticResource VisibleWhen}}">
+                    <StackPanel>
+                        <TextBlock FontWeight="SemiBold" Text="Après une réinstallation du système : remettre le mode développeur" />
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,8" TextWrapping="Wrap"
+                                   Text="Le mode développeur se télécharge depuis les serveurs de Nokia, fermés. ResurectPhone copie sur le N9 un petit paquet qui indique des serveurs de remplacement." />
+                        <TextBlock TextWrapping="Wrap" Text="1. Branchez le N9 et choisissez « Mode stockage de masse », puis cliquez sur le bouton ci-dessous." />
+                        <TextBlock TextWrapping="Wrap" Text="2. Sur le N9 : Paramètres › Applications › Installations : autorisez les installations hors Store." />
+                        <TextBlock TextWrapping="Wrap" Text="3. Ouvrez Fichiers › ResurectPhone › resurectphone-sources, et installez-le." />
+                        <TextBlock TextWrapping="Wrap" Text="4. Paramètres › Sécurité › Mode développeur : activez-le. Puis reprenez à l’étape 2 ci-dessus." Margin="0,0,0,10" />
+                        <Button Content="Copier le paquet sur le N9" Command="{Binding StageSourcesCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+
                 <TextBlock Text="Autres façons de se connecter" Style="{DynamicResource SectionTitle}" />
                 <Border Style="{DynamicResource Card}" Padding="18,16">
                     <StackPanel>

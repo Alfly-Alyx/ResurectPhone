@@ -34,7 +34,8 @@ public partial class App : Application
             new AndroidAdbTaskManagerService(),
             new AndroidTaskManagerInteraction(() => Current.MainWindow))
         {
-            AutomaticDetection = !e.Args.Contains("--sans-detection", StringComparer.OrdinalIgnoreCase)
+            AutomaticDetection = !e.Args.Contains("--sans-detection", StringComparer.OrdinalIgnoreCase),
+            Flash = new N9Flasher()
         };
         _journal.Add(StatusTone.Neutral, "ResurectPhone démarré",
             shell.AutomaticDetection ? "Détection automatique en lecture seule." : "Détection automatique désactivée (--sans-detection).");

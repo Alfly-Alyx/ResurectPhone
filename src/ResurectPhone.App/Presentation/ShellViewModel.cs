@@ -4,6 +4,7 @@ using ResurectPhone.App.Presentation.N9;
 using ResurectPhone.App.Presentation.WindowsPhone;
 using ResurectPhone.Core.Android;
 using ResurectPhone.Core.Discovery;
+using ResurectPhone.Core.NokiaN9;
 
 namespace ResurectPhone.App.Presentation;
 
@@ -95,7 +96,7 @@ public sealed class ShellViewModel : ObservableObject
         _n9Applications = new N9ApplicationsPageViewModel(n9, prompts, journal);
         _n9Items =
         [
-            new NavItem("Brancher le téléphone", "", () => new N9ConnectPageViewModel(n9, prompts, journal)),
+            new NavItem("Brancher le téléphone", "", () => new N9ConnectPageViewModel(n9, prompts, journal, Flash)),
             new NavItem("État du téléphone", "", () => new N9StatusPageViewModel(n9, prompts, journal, OpenN9Function)),
             new NavItem("Remise en service complète", "", () => new N9RenewalPageViewModel(n9, prompts, journal)),
             NavItem.Header("Réparer une fonction"),
@@ -109,8 +110,8 @@ public sealed class ShellViewModel : ObservableObject
             new NavItem("Accès et sécurité", "", () => new N9AccessPageViewModel(n9, prompts, journal)),
             new NavItem("Revenir en arrière", "", () => new N9UndoPageViewModel(n9, prompts, journal)),
             NavItem.Header("Système"),
-            new NavItem("Noyaux", "", () => new N9SystemImagesPageViewModel("Noyau", n9, prompts, journal)),
-            new NavItem("ROM", "\uE7F8", () => new N9SystemImagesPageViewModel("ROM", n9, prompts, journal)),
+            new NavItem("Noyaux", "", () => new N9SystemImagesPageViewModel("Noyau", n9, prompts, journal, Flash)),
+            new NavItem("ROM", "\uE7F8", () => new N9SystemImagesPageViewModel("ROM", n9, prompts, journal, Flash)),
             .. N9Functions.SystemFunctions.Select(Function)
         ];
         _androidItems =
@@ -132,6 +133,9 @@ public sealed class ShellViewModel : ObservableObject
 
     public N9Session N9 { get; }
     public ActivityJournal Journal { get; }
+
+    /// <summary>Nokia flasher for the ROM and kernel screens; absent in tests.</summary>
+    public IN9FlashService? Flash { get; init; }
 
     /// <summary>False with the « --sans-detection » option: nothing is read from a phone until the user asks.</summary>
     public bool AutomaticDetection { get; init; } = true;
